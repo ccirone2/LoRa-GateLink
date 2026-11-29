@@ -259,3 +259,47 @@ def test_long_soak_names_the_scenario_a_reset_happened_in(monkeypatch, tmp_path,
     else:
         soak.test_long_soak(b, SoakRequest)
         assert "3 scenarios" in b.facts["long soak"]
+
+
+def pulse_bench(events):
+    """A Bench whose timeline holds `events` (host s, src, kind, fields), for the pulse check alone."""
+    clock = [0.0]
+    b = bench_mod.Bench.__new__(bench_mod.Bench)
+    b.timeline = Timeline()
+    b.timeline.now = lambda: clock[0]
+    b.pulse_ms = 500
+    b.facts = {}
+    b.begin_test("t")
+    for t, src, kind, fields in events:
+        clock[0] = t
+        b.timeline.add(src, kind, **fields)
+    clock[0] += 2
+    problems = []
+    b._check_pulses(0.0, problems)
+    return problems
+
+
+def gate_log(t, ev, a, b, bt):
+    return t, "gate", "log", {"ev": ev, "a": a, "b": b, "bt": bt}
+
+
+def opener_press(t, ms=500):
+    return [(t + 0.02, "sim", "evt", {"line": "pulse open"}), (t + ms / 1000 + 0.02, "sim", "evt",
+                                                               {"line": f"release open {ms}"})]
+
+
+@pytest.mark.parametrize("t, pulse_bt, bad", [
+    (1.001, 1001, False),  # handleCmd logs the pulse right after the cmd_rx
+    (1.07, 1070, False),  # the cmd_rx line waited out a USB stall (console_io.cpp: up to 70 ms)
+    (6.0, 6000, True),  # 5 s later: not that command's pulse (it was ACKed without one: already there, or pulsing)
+    (3.0, 40, True),   # after a reset: the board's clock restarted, so not the same handleCmd either
+])
+def test_pulse_check_pairs_a_pulse_only_with_the_cmd_rx_logged_with_it(t, pulse_bt, bad):
+    """A commanded pulse is logged in the same handleCmd as its cmd_rx. A command ACKed without a pulse (the gate
+    already at that limit, or that relay already pulsing) logs a cmd_rx alone; a pulse logged later on that relay,
+    with nothing in between, is one no command asked for."""
+    problems = pulse_bench([gate_log(1.0, "cmd_rx", 1, 7, 1000), gate_log(t, "pulse", 1, 500, pulse_bt),
+                            *opener_press(t)])
+    assert bool(problems) is bad, problems
+    if bad:  # the opener's press of it is then one no logged pulse explains, too
+        assert "gate pulsed relay 1 at" in problems[0] and "without a received command" in problems[0]

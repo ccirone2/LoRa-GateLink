@@ -18,6 +18,9 @@ WAIT_STATUS_S = 1.5
 PULSE_TOL_MS = 60  # measured pulse vs requested: relay operate/release and loop timing on both ends
 INTERLOCK_MS = 100  # role_gate.cpp: no pulse within this of the other relay releasing
 INTERLOCK_TOL_MS = 40  # the two events' serial delays (each press's own delay cancels) and the contacts' make/break
+# A commanded pulse's log entry follows its cmd_rx's within this, by the board's clock (`bt`): sending the cmd_rx line
+# can wait out a USB stall (console_io.cpp, 70 ms) and the UART's buffer.
+PAIR_MS = 250
 # Same order of timings as the defaults (heartbeat < link timeout, travel timeout < mismatch timeout), shorter.
 # The rest are the firmware defaults (config.cpp), pinned because scenarios rely on them: the limit-chatter test
 # needs debounce_ms > the GateSim's 30 ms flicker steps, and the waits assume the default windows.
@@ -405,8 +408,9 @@ class Bench:
         the opener saw no press the gate didn't log (relay chatter, e.g. while a board powers up or down).
 
         handleCmd logs cmd_rx and the pulse back to back, so a commanded pulse directly follows a cmd_rx for the
-        same action (OPEN = K1, CLOSE = K2) in the gate's log; a refused or already-there command logs no pulse.
-        A relay test logs its pulse with the requested ms instead of pulse_ms."""
+        same action (OPEN = K1, CLOSE = K2) in the gate's log, within PAIR_MS by the board's clock; a refused,
+        already-there or already-pulsing command logs no pulse, so a pulse later on with nothing logged in between
+        isn't that command's. A relay test logs its pulse with the requested ms instead of pulse_ms."""
         tests = [e for e in self.timeline.select(src="test", kind="action", since=since)
                  if e.get("relay_test") == "gate"]
         gate_logs = self.timeline.logs("gate", since=since)
@@ -414,7 +418,8 @@ class Bench:
         prev = None
         for e in gate_logs:
             if e["ev"] == "pulse":
-                if prev is not None and prev["ev"] == "cmd_rx" and prev["a"] == e["a"]:
+                if (prev is not None and prev["ev"] == "cmd_rx" and prev["a"] == e["a"]
+                        and (e["bt"] - prev["bt"]) & 0xFFFFFFFF <= PAIR_MS):
                     if e["b"] != self.pulse_ms:
                         problems.append(f"gate pulse of {e['b']} ms at {e['t']}s (pulse_ms {self.pulse_ms})")
                     pulses.append((e, self.pulse_ms))

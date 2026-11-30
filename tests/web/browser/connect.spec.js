@@ -1,5 +1,5 @@
 // Connecting, the board picker, reconnecting after a reboot, and lines the page can't handle.
-import { test, expect, openConsole, connect, requests, pushLine } from './helpers.js';
+import { test, expect, openConsole, connect, requests, pushLine, fixture } from './helpers.js';
 
 test('picker lists both boards by role and connects to the one chosen', async ({ page }) => {
   await openConsole(page, [{ role: 'gate' }, { role: 'house' }]);
@@ -41,6 +41,30 @@ test('reboot: the page reconnects to the board when it comes back', async ({ pag
   await expect(page.locator('#devline')).toHaveText('MKR WAN 1310 · fw 0.13.8 · house', { timeout: 10000 });
   await page.locator('#tabbtn-log').click();
   await expect(page.locator('#logView')).toContainText('reconnected');
+});
+
+test('reboot: a board rebooted into a saved new role reports that role\'s status and counts the boot', async ({ page }) => {
+  // As the firmware: the role latched at boot decides which fields status carries (appFillStatus, then houseStatus or
+  // gateStatus), and every boot counts (info boot_count and log.get boot, both appBootCount).
+  await openConsole(page, [{ role: 'house', rebootMs: 400, boot: 9 }]);
+  await connect(page);
+  const boots = () => page.evaluate(async () => {
+    const b = window.__fake.boards[0];
+    return [(await b.handle({ id: 0, cmd: 'info' })).boot_count, b.handle({ id: 0, cmd: 'log.get' }).boot];
+  });
+  expect(await boots()).toEqual([9, 9]);
+  await page.locator('#tabbtn-config').click();
+  await page.locator('#p_role').selectOption('2');
+  await page.locator('#btnCfgApply').click();
+  await expect(page.locator('#toast')).toContainText('Applied role');
+  await page.locator('#btnCfgSave').click();
+  await page.locator('#btnReboot').click();
+  await expect(page.locator('#devline')).toHaveText('MKR WAN 1310 · fw 0.13.8 · gate', { timeout: 10000 });
+  await page.locator('#tabbtn-status').click();
+  await expect(page.locator('#bSettling')).toHaveText('no'); // a gate field
+  const st = await page.evaluate(() => window.__fake.boards[0].statusNow());
+  expect(Object.keys(st).sort()).toEqual(Object.keys({ ...fixture.status_common, ...fixture.status_gate, role: 0 }).sort());
+  expect(await boots()).toEqual([10, 10]);
 });
 
 test('reboot: a board that drops again while the page reads it after reconnecting is reconnected, once', async ({ page }) => {

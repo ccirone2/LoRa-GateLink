@@ -65,7 +65,7 @@
       this.params = { ...clone(fx.params), role: ROLE_NUM[spec.role ?? 'house'], ...(spec.params || {}) };
       this.saved = clone(this.params);
       this.role = ROLE_NAME[this.params.role]; // latched at boot, as activeRole
-      this.status = { ...clone(fx.status_common), role: this.role, ...clone(fx[`status_${this.role}`] || {}), ...(spec.status || {}) };
+      this.status = this.roleStatus();
       this.uptimeMs = this.status.uptime_ms;
       this.keySet = spec.keySet ?? true;
       this.fw = spec.fw || fx.status_common.fw;
@@ -87,6 +87,12 @@
       this.remotePending = false; // a remote.set waiting for its remote_set event
     }
 
+    // The status fields of the role latched at boot (appFillStatus, then houseStatus or gateStatus), with spec.status
+    // over them: a reboot into another role reports that role's fields, as the firmware does.
+    roleStatus() {
+      return { ...clone(fx.status_common), role: this.role, ...clone(fx[`status_${this.role}`] || {}), ...(this.spec.status || {}) };
+    }
+
     async setKey(hex) {
       this.key = hex;
       this.keyId = hex ? await keyIdOf(hex) : null;
@@ -102,7 +108,7 @@
     info() {
       return { fw: this.fw, board: 'MKR WAN 1310', role: this.spec.roleText ?? this.role,
         saved_role: ROLE_NAME[this.params.role], ...this.keyFields(),
-        cfg_store: this.spec.cfgStore || 'spi', flash_id: 'ef4015', boot_count: 7 };
+        cfg_store: this.spec.cfgStore || 'spi', flash_id: 'ef4015', boot_count: this.boot };
     }
 
     // The status reply, from the board's state as appFillStatus builds it.
@@ -117,11 +123,14 @@
       return s;
     }
 
-    // A reset: the saved config comes back and its role takes effect.
+    // A reset: the saved config comes back, its role takes effect (and with it that role's status fields), and the
+    // boot is counted (info boot_count and log.get boot are both appBootCount).
     restart() {
       this.params = clone(this.saved);
       this.role = ROLE_NAME[this.params.role];
+      this.status = this.roleStatus();
       this.uptimeMs = 0;
+      this.boot++;
     }
 
     emit(obj, delay = 20) {

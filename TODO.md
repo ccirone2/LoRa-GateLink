@@ -188,9 +188,11 @@ once its fix is merged and record it in the pull request.
 - [ ] **The web console's fake board still accepts a few requests the firmware refuses** (bug sweep 2026-10-25,
   `tests/web/fake-serial.js` against `console.cpp`). `hist.clear` ignores `period_s` (firmware: 60..3600, else
   `period_s must be 60..3600`, and `hist.get` then reports that period); `log.get` takes `before` 0 or a non-integer
-  (firmware: `before must be 1..4294967295`); a gate `relay.test` of a relay already pulsing is never `busy`. No
-  page path depends on them today (the page sends no `period_s` and only `before` from a record's `seq`); model one
-  when a test needs it.
+  (firmware: `before must be 1..4294967295`); a gate `relay.test` of a relay already pulsing is never `busy`;
+  `config.set` takes any `bw_hz` in range (firmware `paramValid`: only 125000, 250000 or 500000); `hist.get` always
+  reports `oldest` 0 and serves every bucket (firmware: at most `HIST_DEPTH` 96 back from `current`). No page path
+  depends on them today (the page sends no `period_s`, only `before` from a record's `seq`, `bw_hz` from a select,
+  and pages `hist.get` by the rows' own indexes); model one when a test needs it.
 - [ ] **A firmware update could flash the other board if that one waits in its bootloader** (bug sweep 2026-11-14).
   `findBootPort` (`web/js/firmware.js`) takes the first granted bootloader port (`getPorts().find(isBootPort)`)
   after the 1200-baud touch. With both boards on one computer and the other one already in its bootloader (a

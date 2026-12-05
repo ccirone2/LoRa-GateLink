@@ -30,7 +30,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # arduino-cli's version in full: the action takes the highest tag that starts with it, release candidates
       # included (its default, 1.x, took 1.5.2-rc.1).
-      - uses: arduino/setup-arduino-cli@81d310742121c928ea9c8bbd407b4217b432ae02 # v2.0.0
+      - uses: arduino/setup-arduino-cli@b3cda96fddef6af6c56b4c5efb5c47e2357935db # v2.1.0
         with:
           version: '1.5.1'
       # Versions: keep in sync with docs/development.md, release.yml and tools/agent/cloud_setup.sh
@@ -70,7 +70,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: arduino/setup-arduino-cli@81d310742121c928ea9c8bbd407b4217b432ae02 # v2.0.0
+      - uses: arduino/setup-arduino-cli@b3cda96fddef6af6c56b4c5efb5c47e2357935db # v2.1.0
         with:
           version: '1.5.1'
       - name: Libraries the host build needs
@@ -116,7 +116,7 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: arduino/setup-arduino-cli@81d310742121c928ea9c8bbd407b4217b432ae02 # v2.0.0
+      - uses: arduino/setup-arduino-cli@b3cda96fddef6af6c56b4c5efb5c47e2357935db # v2.1.0
         with:
           version: '1.5.1'
       - name: Libraries the host build needs
@@ -167,7 +167,7 @@ jobs:
           fetch-depth: 0  # the FW_VERSION check measures the branch from where it left its base
       # The Python environment is pyproject.toml + uv.lock (hashes); --locked fails if the lock is out of date.
       # uv's version: keep in step with pyproject.toml's required-version and tools/agent/cloud_setup.sh.
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           version: '0.13.5'
           python-version: '3.12'

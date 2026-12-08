@@ -198,3 +198,9 @@ once its fix is merged and record it in the pull request.
   bootloader. Both boards share VID/PID, so the port can't be told apart by its info; a `connect` event for a boot
   port after the touch could. Not proven by a test yet (a browser test with two fake boards, one with
   `bootloader: true`, could show it).
+- [ ] **The web console reads key backups the Python tool refuses** (bug sweep 2026-12-08). `unb64` in
+  `web/js/keys.js` decodes with `atob`, which skips whitespace and accepts missing `=` padding;
+  `_unb64` in `tools/gatelink_client/keybackup.py` uses `b64decode(validate=True)`, which rejects both. A hand-edited
+  `.glkey` whose salt lost its padding (`AAAAAAAAAAAAAAAAAAAAAA`) opens in the page and fails in
+  `gatelink.py key restore` ("isn't base64"). Harmless for security (GCM still authenticates); decide which reading
+  is right and make the twins agree, with a shared test vector.

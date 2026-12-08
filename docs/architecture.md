@@ -539,7 +539,9 @@ Notable pieces:
   After an update started from the bootloader there is no port to reopen (`expectBack(null)`): the one connected
   last may be the other board's, so only the `connect` event finds the updated one. A reopen that drops again
   while the page reads the board (`S.port` no longer the port reopened) is not a reconnect: the drop started a new
-  one, which it must not stop.
+  one, which it must not stop. Whether the board opened is another board (`otherBoard`: the last one's ping, survey
+  and diagnostics results are cleared) is judged against the port connected last (`openedPort`), not the port being
+  reopened, which a `connect` event points at the port that appeared.
 - `disconnect()` must await both stream pipes before `port.close()` or the port stays open and blocks uploads.
 - The Install tab is driven by the `WIRING` table (keep it in sync with `pins.h` and the role behaviour).
 - 0/1 params without a `SELECTS` entry render as toggle checkboxes, so read/write form fields through

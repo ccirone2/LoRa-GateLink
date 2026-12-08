@@ -114,3 +114,19 @@ test('flashing a board already in its bootloader reconnects to it, not to the bo
   expect(page.dialogs).toEqual(['Flash firmware 0.14.0 to the selected board? Relays release and the link is down for about a minute.']);
   expect(await houseOpens()).toBe(before); // the house was left alone
 });
+
+test('a board the update reconnects to that isn’t the one connected before doesn’t show that one’s ping', async ({ page }) => {
+  // As above, but the house was pinged before it was disconnected: the connect event that finds the gate on its new
+  // firmware must still count it as another board.
+  await openConsole(page, [{ role: 'house', fw: '0.14.0' }, { role: 'gate', fw: '0.13.6', bootloader: true, bootMs: 2500 }]);
+  await connect(page, 'house');
+  await page.locator('#tabbtn-link').click();
+  await page.locator('#btnPing').click();
+  await expect(page.locator('#pingMargin')).not.toHaveText('—');
+  await page.locator('#btnDisconnect').click();
+  await expect(page.locator('#devline')).toHaveText('not connected');
+  await page.locator('#tabbtn-board').click();
+  await page.locator('#fwFile').setInputFiles({ name: 'GateLink.bin', mimeType: 'application/octet-stream', buffer: image() });
+  await expect(page.locator('#devline')).toContainText('· gate', { timeout: 10000 });
+  await expect(page.locator('#pingMargin')).toHaveText('—');
+});

@@ -26,7 +26,10 @@ let writePipe = null;
 // Auto-reconnect: after a reboot or unexpected drop the board re-enumerates; reopen it (no re-pairing
 // needed for an already-granted port) for a while instead of making the user click Connect again.
 const RECONNECT_MS = 30000;
-let lastPort = null;
+let lastPort = null; // the port reconnecting reopens
+// The port connected last, which tells another board (otherBoard). Not lastPort: a USB connect event while
+// reconnecting points that at the port that appeared, which may be the other board's.
+let openedPort = null;
 let reconnectUntil = 0;
 let reconnectTimer = null;
 let opening = false;
@@ -232,8 +235,8 @@ async function openPort(p) {
   } finally {
     opening = false;
   }
-  const otherBoard = p !== lastPort; // its ping/diag results don't apply
-  S.port = lastPort = p;
+  const otherBoard = p !== openedPort; // its ping/diag results don't apply
+  S.port = lastPort = openedPort = p;
   const enc = new TextEncoderStream();
   writePipe = enc.readable.pipeTo(S.port.writable).catch(() => {});
   writer = enc.writable.getWriter();

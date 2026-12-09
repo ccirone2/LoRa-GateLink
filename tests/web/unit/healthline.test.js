@@ -32,6 +32,13 @@ test('a reboot loop: this board’s, or on the house the gate’s', () => {
   assert.equal(txt(own), 'This board keeps rebooting (4 crash resets in a row, last hung in hist save): check its supply, then report it.');
   const theirs = house({ health: ['reboots'], crash_resets: 0, remote: { ...fx.status_house.remote, reboot_loop: true } });
   assert.match(txt(theirs), /^The gate keeps rebooting/);
+  // The house's own streak ended (its boot has run an hour: crash_resets stays, its loop doesn't), so a `reboots`
+  // is the gate's: it isn't blamed on the house.
+  const remote = { ...fx.status_house.remote, reboot_loop: true };
+  const settled = house({ health: ['reboots'], crash_resets: 3, uptime_ms: 2 * 3600000, remote });
+  assert.match(txt(settled), /^The gate keeps rebooting/);
+  // Both looping, the house's boot still young: its own loop shows first.
+  assert.match(txt(house({ health: ['reboots'], crash_resets: 3, uptime_ms: 600000, remote })), /^This board keeps rebooting/);
 });
 
 test('link down: what differs from the other board, else where to look', () => {

@@ -562,7 +562,8 @@ Notable pieces:
   together); a PATCH apart matches. Storage failing (a private window) only means nothing to compare.
 - The health line above every tab while a board answers (`healthLine` in `healthline.js`, ROADMAP C1): the most important
   thing wrong as the connected board sees it, with what to do next, from the status reply, the running `sf` and
-  `peerDiffs()`. Order follows the project's goals: setup (role, key, radio), a reboot loop, the link (naming what
+  `peerDiffs()`. Order follows the project's goals: setup (role, key, radio), a reboot loop (on the house, its own crash streak
+  counts only while its boot is under an hour old when the gate reports a loop too: `crash_resets` outlives the loop), the link (naming what
   differs from the other board when it can't verify), the gate's power and limits, AC, the controller's power,
   start-up (first half minute only, so a link that never comes is called that), then firmware or settings last seen
   differing, a weak margin (the median of the last ten polls' latest frames below the survey's fair line: a hint

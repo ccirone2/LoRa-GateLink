@@ -6,6 +6,7 @@ import { FAIR_DB, sampleMargin, fmt1 } from './survey.js';
 import { isNum } from './util.js';
 
 const STARTUP_MS = 30000;
+const REBOOT_SETTLE_MS = 3600000; // app.h: a boot that runs this long ends a reboot loop
 const startingLine = (s) => ({ level: 'info',
   text: s.role === 'house' ? 'Starting up: waiting for the gate’s first report and the controller to settle.'
     : 'Starting up: the gate inputs are settling.' });
@@ -37,12 +38,15 @@ export function healthLine(s, { margin = null, peer = null } = {}) {
   if (s.key_set === false) return line('bad', 'No link key: write the same key to both boards under Board.');
   if (s.radio_ok === false) return line('bad', 'The radio isn’t working: reboot the board; if it stays down, the board needs checking.');
 
-  // `reboots` on the house is its own loop or the gate's (STATUS bit 7): its own has the crash resets to show.
-  if (health.includes('reboots') && s.crash_resets >= 3) {
+  // `reboots` on the house is its own loop or the gate's (STATUS bit 7): its own has the crash resets to show. Those
+  // stay after its loop ends (a boot that runs an hour, app.h REBOOT_SETTLE_MS), so with the gate looping only a
+  // younger boot is the house's own.
+  const gateLoops = s.role === 'house' && s.remote?.reboot_loop;
+  if (health.includes('reboots') && s.crash_resets >= 3 && !(gateLoops && s.uptime_ms >= REBOOT_SETTLE_MS)) {
     const where = s.hang_stage ? `, last hung in ${words(s.hang_stage)}` : '';
     return line('bad', `This board keeps rebooting (${s.crash_resets} crash resets in a row${where}): check its supply, then report it.`);
   }
-  if (s.role === 'house' && s.remote?.reboot_loop) {
+  if (gateLoops) {
     return line('bad', 'The gate keeps rebooting: check its supply; connect to the gate board for where it hangs.');
   }
 

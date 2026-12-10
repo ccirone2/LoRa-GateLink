@@ -86,6 +86,11 @@ def test_samples_from_pongs_and_status():
     assert survey.sample_from_pong(None, 4.0) == {"t": 4.0, "lost": True, "noise": None, "peer_noise": None}
 
 
+@pytest.mark.parametrize("v", VECTORS["link_up"], ids=lambda v: v["why"])
+def test_link_up(v):
+    assert survey.link_up(v["status"]) is v["up"]
+
+
 def test_text_report_is_ascii_and_has_the_table():
     case = VECTORS["cases"][0]
     r = survey.analyze(case["settings"], case["samples"], case["role"])
@@ -125,11 +130,13 @@ class FakeBoard:
     board (it only makes sense after an unanswered ping: the firmware reports a ping's pong at most once)."""
 
     def __init__(self, clock, role="house", answer=None, verified=True, noise=-118, peer_noise=-117, sf=9,
-                 tx_power=17, late=None):
+                 tx_power=17, late=None, link_up=None, health=()):
         self.clock, self.name, self.port, self.timeline = clock, role, "COM99", Timeline()
         self.answer = answer or (lambda i: {"rssi": -61, "snr": 9.5, "peer_rssi": -60, "peer_snr": 9})
         self.late = late or (lambda i: None)
         self.verified, self.noise, self.peer_noise = verified, noise, peer_noise
+        self.link_up = verified if link_up is None else link_up  # the house's own judgement (status `link_up`)
+        self.health = list(health)
         self.params = {"role": 1 if role == "house" else 2, "sf": sf, "bw_hz": 500000, "tx_power": tx_power}
         self.pings = 0
         self.requests = []
@@ -140,8 +147,11 @@ class FakeBoard:
 
     def status(self):
         self.requests.append("status")
-        return {"role": self.name, "link": {"verified": self.verified, "noise": self.noise},
-                "remote": {"noise": self.peer_noise}}
+        s = {"role": self.name, "link": {"verified": self.verified, "noise": self.noise},
+             "remote": {"noise": self.peer_noise}, "health": self.health}
+        if self.name == "house":
+            s["link_up"] = self.link_up
+        return s
 
     def config_get(self):
         return dict(self.params)
@@ -297,8 +307,20 @@ def test_cli_lossy_link_is_poor(cli):
 
 
 def test_cli_needs_a_verified_link(cli):
-    with pytest.raises(SystemExit, match="link not verified"):
+    with pytest.raises(SystemExit, match="link down"):
         cli(["house"], board_kw={"verified": False})
+
+
+def test_cli_needs_the_link_up_on_the_house(cli):
+    # The house's `verified` stays set after the link is lost: its `link_up` says whether the link is up now.
+    with pytest.raises(SystemExit, match="link down"):
+        cli(["house"], board_kw={"link_up": False})
+
+
+def test_cli_needs_the_link_up_on_the_gate(cli):
+    # The gate has no `link_up`: a lost link shows as `link` in its health.
+    with pytest.raises(SystemExit, match="link down"):
+        cli(["gate"], board_kw={"role": "gate", "health": ["link"]})
 
 
 def test_cli_without_a_target_takes_the_house_when_both_are_on_usb(cli, monkeypatch):

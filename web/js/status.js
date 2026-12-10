@@ -9,7 +9,7 @@ import { askGateFw, peerDiffs, peerHtml } from './peer.js';
 import { healthLine, linkMargin } from './healthline.js';
 import { setupSteps } from './checklist.js';
 import { surveyVerdict } from './surveycard.js';
-import { noiseFromStatus } from './survey.js';
+import { linkUp, noiseFromStatus } from './survey.js';
 
 // Status `health` (the problems now) and `fault_out` (D5: true high, false low, null off) as HTML; firmware before
 // 0.14.0 reports neither.
@@ -128,8 +128,7 @@ export function renderStatus(s, pushed = false) {
   if (margins.length > MARGIN_POLLS) margins.shift();
   if (!pushed || pollMisses < 2) showHealthLine(healthLine(s, { margin: median(margins), peer: pd }));
   // Up as the health line judges it: `verified` alone stays set after the link is lost.
-  const linkUp = s.role === 'house' ? s.link_up === true : l.verified === true && !(s.health ?? []).includes('link');
-  showSetup(setupSteps({ role: s.role, rebootPending: s.reboot_pending, keySet: s.key_set, peer: pd, linkUp,
+  showSetup(setupSteps({ role: s.role, rebootPending: s.reboot_pending, keySet: s.key_set, peer: pd, linkUp: linkUp(s),
     survey: surveyVerdict() }));
   $('lnkAge').textContent = heard ? `${fmtDur(l.age_ms)} ago` : 'never';
   $('lnkRssi').textContent = heard ? `${l.rssi} dBm / ${Number(l.snr).toFixed(1)} dB` : '—';

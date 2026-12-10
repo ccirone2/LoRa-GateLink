@@ -62,6 +62,10 @@ test('the tx_power and sf limits are the firmware’s', () => {
   for (let sf = meta.sf.min; sf <= meta.sf.max; sf++) assert.notEqual(sv.snrFloor(sf), null, `SF${sf}`);
 });
 
+test('the link is up as the status says it now', () => {
+  for (const v of vec.link_up) assert.equal(sv.linkUp(v.status), v.up, v.why);
+});
+
 test('samples from pongs and status', () => {
   assert.deepEqual(sv.noiseFromStatus({ ...fx.status_common, ...fx.status_house, role: 'house' }), { noise: -118, peer_noise: -117 });
   // The gate doesn't know the house's noise floor; null before the first reading.

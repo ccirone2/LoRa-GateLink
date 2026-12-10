@@ -574,8 +574,8 @@ def cmd_survey(args):
     b = survey_board(args.target)
     try:
         info, status = b.info(), b.status()
-        if not status["link"]["verified"]:
-            sys.exit(f"{info['role']} board on {b.port}: link not verified. The survey needs the other board "
+        if not survey.link_up(status):
+            sys.exit(f"{info['role']} board on {b.port}: link down. The survey needs the other board "
                      "powered, with the same key and radio settings.")
         params = b.config_get()
         settings = {k: params.get(k) for k in ("sf", "bw_hz", "tx_power")}

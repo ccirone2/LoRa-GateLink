@@ -7,7 +7,7 @@ import { S } from './state.js';
 import { toast, guard } from './ui.js';
 import { call } from './serial.js';
 import { PING_TIMEOUT_MS, pausePing } from './ping.js';
-import { analyze, noiseFromStatus, sampleFromPong, surveyText, tableRows, TABLE_HEAD } from './survey.js';
+import { analyze, linkUp, noiseFromStatus, sampleFromPong, surveyText, tableRows, TABLE_HEAD } from './survey.js';
 
 const SURVEY_INTERVAL_MS = 2000;
 const NOISE_EVERY_MS = 10000; // the noise floors the samples are judged against are re-read this often
@@ -21,7 +21,7 @@ function toggleSurvey() {
 
 async function startSurvey() {
   const { status } = await call('status');
-  if (!status.link?.verified) throw new Error('Survey needs the link up: the other board powered, with the same key and radio settings.');
+  if (!linkUp(status)) throw new Error('Survey needs the link up: the other board powered, with the same key and radio settings.');
   if (S.params.sf === undefined) throw new Error('Settings not loaded yet: Config → Reload from board, then start again.');
   const r = {
     running: true, role: S.role, fw: S.boardInfo?.fw ?? '?', time: new Date(), samples: [], stopped: null,

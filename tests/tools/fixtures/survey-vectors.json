@@ -64,6 +64,90 @@
       "out": 3.0
     }
   ],
+  "link_up": [
+    {
+      "why": "house: link_up decides; verified stays set after the link is lost",
+      "status": {
+        "role": "house",
+        "link_up": false,
+        "link": {
+          "verified": true
+        }
+      },
+      "up": false
+    },
+    {
+      "why": "house: link up",
+      "status": {
+        "role": "house",
+        "link_up": true,
+        "link": {
+          "verified": true
+        }
+      },
+      "up": true
+    },
+    {
+      "why": "house: no link_up reported",
+      "status": {
+        "role": "house",
+        "link": {
+          "verified": true
+        }
+      },
+      "up": false
+    },
+    {
+      "why": "gate: verified, healthy",
+      "status": {
+        "role": "gate",
+        "link": {
+          "verified": true
+        },
+        "health": []
+      },
+      "up": true
+    },
+    {
+      "why": "gate: verified, no health list",
+      "status": {
+        "role": "gate",
+        "link": {
+          "verified": true
+        }
+      },
+      "up": true
+    },
+    {
+      "why": "gate: verified, but its health has link",
+      "status": {
+        "role": "gate",
+        "link": {
+          "verified": true
+        },
+        "health": [
+          "link"
+        ]
+      },
+      "up": false
+    },
+    {
+      "why": "gate: not verified",
+      "status": {
+        "role": "gate",
+        "link": {
+          "verified": false
+        },
+        "health": []
+      },
+      "up": false
+    },
+    {
+      "why": "nothing known",
+      "status": {},
+      "up": false
+    }
+  ],
   "cases": [
     {
       "name": "good: strong link, the SNR saturated, room capped by the tx_power minimum",

@@ -57,6 +57,13 @@ export function quantile(values, q) {
   return s[lo] + (s[hi] - s[lo]) * (pos - lo);
 }
 
+// Whether a status reply says the link is up now (survey.py's link_up). On the house `link_up`: its `link.verified`
+// stays set after the link is lost. On the gate `link.verified`, unless its health reports the link.
+export function linkUp(s) {
+  if (s?.role === 'house') return s.link_up === true;
+  return s?.link?.verified === true && !(s.health ?? []).includes('link');
+}
+
 // The noise floors a sample is judged against, from a status reply: this board's, and on the house the gate's.
 export function noiseFromStatus(s) {
   const noise = s?.link?.noise;

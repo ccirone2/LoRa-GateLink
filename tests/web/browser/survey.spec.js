@@ -141,3 +141,13 @@ test('a survey needs the link up', async ({ page }) => {
   await expect(page.locator('#btnSurvey')).toHaveText('Start survey');
   expect(await pings(page)).toBe(0);
 });
+
+test('a survey on the house needs the link up now, not only verified once', async ({ page }) => {
+  // The house's `verified` stays set after the link is lost; its `link_up` says whether it is up now.
+  await openConsole(page, [{ role: 'house', status: { link_up: false } }]);
+  await connect(page, 'house');
+  await page.locator('#tabbtn-link').click();
+  await page.locator('#btnSurvey').click();
+  await expect(page.locator('#toast')).toContainText('Survey needs the link up');
+  expect(await pings(page)).toBe(0);
+});

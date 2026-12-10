@@ -74,6 +74,16 @@ def quantile(values, q):
     return s[lo] + (s[hi] - s[lo]) * (pos - lo)
 
 
+def link_up(status):
+    """Whether a status reply says the link is up now (the web console's status tab judges it alike). On the house
+    `link_up`: its `link.verified` stays set after the link is lost. On the gate `link.verified`, unless its health
+    reports the link."""
+    status = status or {}
+    if status.get("role") == "house":
+        return status.get("link_up") is True
+    return (status.get("link") or {}).get("verified") is True and "link" not in (status.get("health") or [])
+
+
 def noise_from_status(status):
     """The noise floors a sample is judged against, from a status reply: this board's, and on the house the
     gate's. Returns {"noise", "peer_noise"} (None where unknown)."""

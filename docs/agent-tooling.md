@@ -64,7 +64,7 @@ says why the rest doesn't, and the hook doesn't ask the same item again in that 
 | `native-tests` | `link.cpp`/`.h`, `config.cpp`/`.h`, `extflash.cpp`, `histlog.cpp`/`.h` | anything under `tests/native/` |
 | `console-docs` | `console.cpp`, `log.cpp`, `log.h`, `roles.h` | `docs/console.md` |
 | `contract` | a console contract file | `tools/check_contract.py` passing |
-| `docgen` | a doc, or a source `tools/docgen.py` reads (firmware, `web/js/`, `tests/e2e/`, ...) | `tools/docgen.py` passing |
+| `docgen` | any change (`tools/docgen.py` quotes values from the docs, firmware, `web/`, workflows, `pyproject.toml`, ...) | `tools/docgen.py` passing |
 | `wiring` | `pins.h` | `web/js/wiring.js` and `docs/hardware.md` |
 | `params` | a `PARAMS[]` row in `config.cpp` | `web/js/settings.js` |
 | `web-tests` | `web/` scripts, pages or styles | anything under `tests/web/` |

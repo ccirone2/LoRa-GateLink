@@ -554,6 +554,26 @@ def test_docgen_drift_is_asked_at_stop(repo):
     assert "docgen" not in rules(repo)
 
 
+@pytest.mark.parametrize("rel", ["pyproject.toml", ".github/workflows/ci.yml", "web/app.js",
+                                 "tools/GateSim/GateSim.ino", "tests/native/mutations.json",
+                                 "tools/gatelink_client/board.py"])
+def test_docgen_runs_at_stop_for_every_source_it_reads(repo, rel):
+    """tools/docgen.py checks quoted values against sources well beyond the firmware and web/js/ (the ruff pin in
+    pyproject.toml, CI's Node.js version, GateSim's timings, ...): a branch that changes only one of them still gets
+    the docgen item, or the session finishes with CI's docgen step failing (as a ruff bump once did)."""
+    import docgen
+
+    real = docgen.Repo()
+    docgen.run(real, write=False)
+    assert rel in real._text  # still a file docgen reads
+    fake_docgen(repo, ok=False)
+    git(repo, "add", "-A")
+    git(repo, "commit", "-qm", "docgen")
+    git(repo, "branch", "-f", "main")
+    edit(repo, rel)
+    assert "docgen" in rules(repo)
+
+
 def test_post_edit_runs_docgen_on_a_doc(repo, monkeypatch, capsys):
     fake_docgen(repo, ok=False)
     edit(repo, "docs/console.md", "# Console\n")

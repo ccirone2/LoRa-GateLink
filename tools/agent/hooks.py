@@ -39,9 +39,6 @@ CONTRACT_FILES = (
     "tools/check_contract.py",
 )
 CONTRACT_DIRS = ("tools/gatelink_client/", "tests/e2e/")
-# What tools/docgen.py reads besides the docs themselves.
-DOCGEN_SOURCES = (FW, "web/js/", "tests/e2e/", "tools/release_evidence.py", "tools/bench-wiring/wiring.json",
-                  "tools/docgen.py")
 
 
 # ---- helpers ------------------------------------------------------------------------------------------------
@@ -455,8 +452,10 @@ def stop_findings(root, base=None):
         if r and r[0] != 0:
             out.append(Finding("contract", [r[1]], f"tools/check_contract.py fails:\n{tail(r[1], 15)}"))
 
+    # Any change: docgen quotes values from all over the repo (pyproject.toml, workflows, GateSim, ...) and takes
+    # under a second, so no list of what it reads can go stale.
     docgen = root / "tools/docgen.py"
-    if docgen.exists() and any(f.startswith(DOCGEN_SOURCES) or f.endswith(".md") for f in changed):
+    if docgen.exists() and changed:
         r = run([sys.executable, str(docgen)], root)
         if r and r[0] != 0:
             out.append(Finding("docgen", [r[1]], (

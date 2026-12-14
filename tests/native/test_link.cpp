@@ -824,3 +824,39 @@ TEST(an_answer_to_a_25_day_old_challenge_is_rejected) {
   CHECK_EQ(s.house.stats().sessions, sessions);
   CHECK_EQ(s.house.count(EV_SESSION), 2);
 }
+
+TEST(an_answer_to_a_challenge_from_2_32_ms_ago_is_rejected) {
+  // The same at 2^32 ms (~49.7 days): unsigned ages wrap round to recent. A challenge left open (its HELLO_ACK
+  // withheld) read as 3 s old again, wasn't redrawn for the next HELLO, and its recorded answer released a held
+  // command (the restarted gate could run it twice). An open challenge now lapses CHALLENGE_LIFE_MS after its HELLO.
+  Sim s;
+  CHECK(s.handshake());
+  Bytes oldHello = last(s.sent(s.gate, MSG_HELLO))->b;
+  s.gate.begin();
+  CHECK(s.runUntil([&] { return s.gate.verified() && s.house.stats().sessions == 2; }, 10000));
+  s.run(1500);
+  Bytes recorded;
+  s.drop = [&](const AirFrame &f) {
+    if (f.from != 1 || f.type() != MSG_HELLO_ACK || !recorded.empty()) return false;
+    recorded = f.b;
+    return true;
+  };
+  s.inject(s.house, oldHello);  // the house challenges the verified gate; its answer is recorded, not delivered
+  CHECK(s.runUntil([&] { return !recorded.empty(); }, 3000));
+  s.drop = [](const AirFrame &) { return true; };  // nothing else gets through
+  s.run(20000);
+  uint32_t helloAt = last(s.sent(s.house, MSG_HELLO))->start;
+  quietDays(s, 49);
+  for (uint32_t left = helloAt + 3000 - simNow; left;) {  // on to 2^32 ms + 3 s after that HELLO
+    uint32_t d = left < 3600000 ? left : 3600000;
+    s.step(d);
+    left -= d;
+  }
+  s.house.sendReliable(SLOT_CMD, MSG_CMD, CMD_OPEN, 10000);
+  s.inject(s.house, oldHello);  // or the gate restarting: the command is held
+  CHECK(s.runUntil([&] { return s.house.count(EV_CMD_HOLD, 1) == 1; }, 1000));
+  s.inject(s.house, recorded);
+  s.run(200);
+  CHECK_EQ(s.house.count(EV_CMD_HOLD, 0), 0);  // still held
+  CHECK(s.house.pending(SLOT_CMD));
+}

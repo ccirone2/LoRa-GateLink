@@ -610,12 +610,10 @@ static void handleFrame(uint8_t *buf, size_t len, int16_t rssi, float snr, uint3
     return;
   }
   if (type == MSG_HELLO_ACK) {
-    // The challenge stays current until answered, which while verified can be long after the last HELLO carrying
-    // it: an answer recorded back then (and kept from us) mustn't count later. Sending a HELLO already replaces a
-    // challenge over CHALLENGE_LIFE_MS old, and holding a command sends one at once; this covers the rest.
+    // An open challenge lapses CHALLENGE_LIFE_MS after the last HELLO carrying it (linkPoll), so an answer recorded
+    // back then (and kept from us) never counts later.
     if (plen < CHALLENGE_LEN || !challengeSet || !bytesEqual(payload, challenge, CHALLENGE_LEN)) return;
     if (session == 0) return;  // no session (drawSession never draws it): verified, the window would have no start
-    if (now - lastHelloAt >= CHALLENGE_LIFE_MS) return;  // unsigned, as above: an old HELLO never reads as recent
     challengeSet = false;
     stats.lastRxAt = now;
     stats.lastRssi = rssi;
@@ -696,6 +694,10 @@ void linkPoll(uint32_t now) {
     reframePending(now);
   }
   if (muteUntil && elapsed(now, muteUntil, 0)) muteUntil = 0;
+  // While verified an open challenge can be left for weeks (its answer kept from us). Checked here every pass, not
+  // when an answer comes: an unsigned age wraps round at 2^32 ms (~49.7 days), and the old challenge read as recent,
+  // was sent again unchanged (sendHello) and its recorded answer accepted.
+  if (challengeSet && now - lastHelloAt >= CHALLENGE_LIFE_MS) challengeSet = false;
   if (n && !muteUntil) handleFrame(buf, n, rssi, snr, now);
   // The same for the last air activity: after 2^31 ms of silence it would read as just now for the next 2^31 ms, and
   // listen-before-talk would hold every frame. Kept at most RX_AGE_CAP_MS old.

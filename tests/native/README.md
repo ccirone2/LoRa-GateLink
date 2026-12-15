@@ -2,7 +2,7 @@
 
 The firmware built with g++ and run on the PC, two ways:
 
-- **`tests`**: `link.cpp`, `config.cpp`, `histlog.cpp` and `evlog.cpp` on their own (`test_link.cpp`,
+- **`tests`**: `link.cpp`, `config.cpp`, `histlog.cpp` and `evlog.cpp` (with `flashlog.cpp`, the flash log under both) on their own (`test_link.cpp`,
   `test_config.cpp`, `test_histlog.cpp`, `test_evlog.cpp`): replays across sessions and restarts, HELLO side effects,
   retry spacing, timer wraps, power cuts mid-save, records from other firmware, the history log's and the event
   journal's wrap and failed writes.
@@ -14,7 +14,7 @@ The firmware built with g++ and run on the PC, two ways:
 Nothing here talks to hardware; the bench suite in `tests/e2e` remains the end-to-end check on the real boards.
 
 ```sh
-make -C tests/native                    # builds and runs both; exit status 1 on a failure
+make -C tests/native                    # builds and runs both, then replays the fuzz corpus; non-zero exit on a failure
 make -C tests/native -j8 bins && make -C tests/native   # the same, compiled in parallel first (as CI does)
 make -C tests/native run-systests       # just the simulated site (JOBS parallel processes, default nproc)
 make -C tests/native build/tests && tests/native/build/tests retries        # one test (name substring)
@@ -111,7 +111,7 @@ taking the next test from it, and fails if no test ran.
 
 ## Invariant tags
 
-Each system test names the behavioural invariants (CLAUDE.md) it covers in a comment, `// [tag] ...`, and each
+System tests name the behavioural invariants (CLAUDE.md) it covers in a comment, `// [tag] ...`, and each
 mutation in `mutations.json` names the one it breaks. The tags:
 
 | Tag | Invariant | Tests |
@@ -164,7 +164,7 @@ against it (`make FW=`) and runs its `killed_by` tests, then, if they all pass, 
 python3 tools/mutate.py --libs /libs --jobs 4                 # all of them: a few minutes per mutation per job
 python3 tools/mutate.py --invariant interlock --libs /libs     # one invariant
 python3 tools/mutate.py --list                                # the catalog
-make -C tests/native run JOBS=4 T=interlock                   # the system tests in 4 parallel processes (T= filters)
+make -C tests/native run-systests JOBS=4 T=interlock          # system tests named *interlock*, 4 processes
 ```
 
 `tests/tools/test_mutate.py` (CI) checks that every mutation still applies to the firmware as it is, so a firmware

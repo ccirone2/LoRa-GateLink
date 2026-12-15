@@ -1977,7 +1977,7 @@ TEST(robustness_restart_house_radio_fails_on_restart_command_given_up_then_recov
   w.checkClean();
 }
 
-// [restarts] [gate-boot-settle]
+// [restarts] [boot-settle]
 TEST(robustness_restart_gate_board_restarting_with_the_opener_first_report_waits_for_the_limits) {
   // The opener restarting with the gate board, its limit relays dark until its own controller has booted, 2.5 s
   // after the board went: (1) a power blip at the gate, the board's brown-out detector resetting it; (2) both

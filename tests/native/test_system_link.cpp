@@ -619,7 +619,7 @@ static bool sensorStaysClosed(World &w, uint32_t ms) {
   return !w.runUntil([&] { return !w.sensorClosed(); }, ms);
 }
 
-// [sensor-closed-only-known] An open-and-close cycle hidden by jamming (every report from the gate jammed at the house,
+// [missed-move] [sensor-closed-only-known] An open-and-close cycle hidden by jamming (every report from the gate jammed at the house,
 // for less than the link timeout: link-loss-concealment-window) left the sensor closed throughout, and the alarm never
 // saw the gate open. The gate counts its departures from closed in STATUS; its next one gets through showing closed
 // with the count one up, and the house opens the sensor for 5 s, so the alarm records the move late (log missed_move).
@@ -639,7 +639,7 @@ TEST(link_move_hidden_by_jamming_is_shown_late) {
   CHECK_EQ(w.house.count("missed_move"), 1);
 }
 
-// [sensor-closed-only-known] The same cycle with nothing jammed: the house heard every report, the sensor opened and
+// [missed-move] [sensor-closed-only-known] The same cycle with nothing jammed: the house heard every report, the sensor opened and
 // closed with the gate, and nothing is shown again afterwards.
 TEST(link_move_the_house_heard_is_not_shown_again) {
   World w;
@@ -650,7 +650,7 @@ TEST(link_move_the_house_heard_is_not_shown_again) {
   CHECK_EQ(w.house.count("missed_move"), 0);
 }
 
-// [sensor-closed-only-known] The house hears the gate open, then its reports are jammed while it closes, opens again
+// [missed-move] [sensor-closed-only-known] The house hears the gate open, then its reports are jammed while it closes, opens again
 // and closes: the sensor showed open throughout (the house last heard open), so the alarm missed nothing, and when the
 // closed report gets through the sensor just closes, with no missed move shown.
 TEST(link_move_while_the_sensor_showed_open_is_not_shown_again) {
@@ -673,7 +673,7 @@ TEST(link_move_while_the_sensor_showed_open_is_not_shown_again) {
   CHECK_EQ(w.house.count("missed_move"), 0);
 }
 
-// [sensor-closed-only-known] Jammed for longer than the link timeout: the sensor had already opened on the link loss
+// [missed-move] [sensor-closed-only-known] Jammed for longer than the link timeout: the sensor had already opened on the link loss
 // (linkloss_open), so the alarm saw the gate not closed through the cycle, and there is nothing to show afterwards.
 TEST(link_move_hidden_by_a_link_loss_was_shown_already) {
   World w;
@@ -686,7 +686,7 @@ TEST(link_move_hidden_by_a_link_loss_was_shown_already) {
   CHECK_EQ(w.house.count("missed_move"), 0);
 }
 
-// [sensor-closed-only-known] With linkloss_open 0 the sensor stays closed through a link loss, so the alarm never saw a
+// [missed-move] [sensor-closed-only-known] With linkloss_open 0 the sensor stays closed through a link loss, so the alarm never saw a
 // cycle hidden by it: shown once the link is back.
 TEST(link_move_hidden_by_a_link_loss_with_linkloss_open_0_is_shown_late) {
   World w;
@@ -701,7 +701,7 @@ TEST(link_move_hidden_by_a_link_loss_with_linkloss_open_0_is_shown_late) {
   CHECK_EQ(w.house.count("missed_move"), 1);
 }
 
-// [sensor-closed-only-known] [restarts] A gate that reboots starts its count over, which says nothing about a move: no
+// [missed-move] [sensor-closed-only-known] [restarts] A gate that reboots starts its count over, which says nothing about a move: no
 // sensor blip. (A move hidden by cutting the gate board's power is lost with its count: logged as a new session.)
 TEST(link_gate_reboot_is_not_a_missed_move) {
   World w;

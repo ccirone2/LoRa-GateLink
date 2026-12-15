@@ -245,7 +245,7 @@ TEST(event_log_power_cut_loses_only_the_unsaved_entries) {
   CHECK_EQ(countEv(j, "gate_state", (int)boot0), 0);  // the move's, never written
 }
 
-// [event-log] [relay-pulse] A batch falling due while a relay pulses waits for it to end: a flash write stops the loop
+// [event-log] [no-stall-in-pulse] A batch falling due while a relay pulses waits for it to end: a flash write stops the loop
 // ~0.5 s, and Relay::update couldn't end the pulse on time.
 TEST(event_log_never_writes_during_a_pulse) {
   Site w;

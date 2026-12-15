@@ -37,7 +37,7 @@ arduino-cli upload  --fqbn arduino:avr:uno -p COMx tools/GateSim
 Serial 115200, one command per line: `status`, `open`, `close` (a local button, reported as an external
 move), `stop` (strand it between), `power on|off` (AC and the opener's battery together: on, or a dead opener),
 `ac on|off` (AC only: IN3; the opener carries on on its battery), `battery on|off` (the opener's battery),
-`restart <ms>` (the opener's controller reboots: the limits drop and pulses are ignored for that long, AC stays),
+`restart <ms>` (the opener's controller reboots: the limits drop and pulses are ignored for that long and motion stops, AC stays),
 `travel <s>` (default 15), `fault none|stuck|both|flicker|deaf`,
 `polarity low|high`, `relay <1-4> on|off|auto` (force the signal to gate IN1–IN4 for wiring checks and sensor
 faults, not saved; for relay 2, `on` releases D3's coil so its NC contact closes; relay 4 `off` is a failed closed
@@ -62,7 +62,7 @@ when a house relay's coil energizes or releases; with a fault set, `evt jammed (
 ## Model
 
 OPEN heads for open and CLOSE for closed, reversing mid-travel. The opener runs on AC or its battery: without
-AC only IN3 drops; with neither it's dead (`no_power`): the limits drop, motion freezes and pulses are ignored.
+AC only IN3 drops; with neither it's dead (`no_power`): the limits drop, motion stops (it doesn't resume when power returns) and pulses are ignored.
 
 Faults: `stuck` leaves the limit and jams (exercises `travel_timeout_s`), `both` asserts both limits (gate
 `fault`), `flicker` chatters a limit on arrival (debounce), `deaf` ignores the gate's pulses.
@@ -75,5 +75,6 @@ can avoid that by opening it with DTR off (pyserial: set `dtr = False` before `o
 
 The bench relay module switches on when the pin is HIGH (`polarity high`, the default); many modules are the
 other way round. After boot (closed and powered), only the power relay (D4) should be energized: D2 off, and
-D3 off as well (its NC contact gives the closed limit). If D2 and D3 are energized and D4 isn't, send
+D3 off as well (its NC contact gives the closed limit). On the optional 4-channel module CH4 (D10, the closed
+sensor) is energized too, and CH2 (D8) whenever house K1 is, or D12 is unwired. If D2 and D3 are energized and D4 isn't, send
 `polarity low` (saved in EEPROM). Travel time is saved too.

@@ -198,3 +198,12 @@ once its fix is merged and record it in the pull request.
   bootloader. Both boards share VID/PID, so the port can't be told apart by its info; a `connect` event for a boot
   port after the touch could. Not proven by a test yet (a browser test with two fake boards, one with
   `bootloader: true`, could show it).
+- [ ] **Two figures for the console's UART garbling disagree** (doc audit 2026-12-15). `tests/e2e/README.md` says
+  about 8 % of 1,000 back-to-back requests on 0.12.0; the `tools/gatelink_client/board.py` docstring says ~1 %. Measure
+  on the bench with the current firmware and correct whichever is stale.
+- [ ] **`[outage]` tags four system tests but isn't an invariant** (doc audit 2026-12-15,
+  `tests/native/test_system_link.cpp:84,385,407,554`). The `tests/native/README.md` tag table lists only CLAUDE.md
+  invariants: retag those tests (`freshness`, `sensor-closed-only-known`) or drop the tag. The same README's e2e
+  "What it covers" table misses a few tests (free RAM after the largest replies, reversal mid-pulse, house travel
+  hold, writes during a pulse, `relay.test` out of range), and `tools/mutate.py`'s `--only`, `--verify`, `--shard`,
+  `--timeout`, `--catalog` are undocumented.

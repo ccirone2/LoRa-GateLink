@@ -20,10 +20,11 @@ CI runs the same (`ci.yml`, job `web`) and keeps the Playwright report as an art
 `checklist.js` (the Install tab's setup checklist), `healthline.js` (the Status tab's one-line verdict), and
 `survey.js` (the site survey's verdict, against the vectors in `tests/tools/fixtures/survey-vectors.json` that
 `tests/tools/test_survey.py` checks the Python twin with). Some also read the firmware sources, so the page can't drift
-from them: every log event in `log.cpp` must have a decoder, the gate states and causes must match `roles.h`, and the
-key id label must match `config.cpp`. `fixture.test.js` checks that `fixtures/firmware.json` (below) says what
+from them: every log event in `log.cpp` must have a decoder, the gate states and causes must match `roles.h`, the hang
+stages and health problems must match `app.cpp` and `health.cpp`, and the key id label must match `config.cpp`. `fixture.test.js` checks that `fixtures/firmware.json` (below) says what
 the firmware says and that the Config tab lists every setting; `rules.test.js` checks the page keeps the project's
-rules (CLAUDE.md, "Web console": the naming rule, every module loaded as an ES module). The key backup tests also open a backup written by the Python tools
+rules (CLAUDE.md, "Web console": the naming rule, every module loaded as an ES module, and the page's content security policy, so no script is
+inline). The key backup tests also open a backup written by the Python tools
 (`tests/tools/fixtures/key-backup-v1-python.glkey`), and `tests/tools` opens one written by `keys.js`
 (`key-backup-v1.glkey`), so the two implementations stay one format.
 
@@ -36,7 +37,7 @@ label and test vectors (a fake board computes its `key_id` with WebCrypto, as th
 keys from firmware 0.13.8; give a board `key` to hold another key than the default). A test:
 
 ```js
-import { openConsole, connect, requests, pushEvent } from './helpers.js';
+import { test, expect, openConsole, connect, requests, pushEvent } from './helpers.js';
 
 test('…', async ({ page }) => {
   await openConsole(page, [{ role: 'house', status: { link_up: false } }]); // boards: role, status, params, log, fw, pongs…
@@ -45,6 +46,9 @@ test('…', async ({ page }) => {
   expect((await requests(page)).map((r) => r.cmd)).toContain('status');          // what the page sent
 });
 ```
+
+Take `test` and `expect` from `helpers.js`, not `@playwright/test`: its `test` fails any test whose page throws an
+uncaught error.
 
 `window.__fake` in the page gives the boards (`handle` can be wrapped to make one hang or fail) and their ports
 (`unplug`, `plug`, `replug`, `push`, `pushLine`). Dialogs are accepted unless `openConsole(…, { dismissDialogs: true })`;

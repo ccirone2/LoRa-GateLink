@@ -3,7 +3,8 @@
 A pytest suite drives the real bench end to end: both boards over their USB JSON console, the opener simulator
 ([GateSim](../../tools/GateSim/README.md)) over serial, and the controller (the bench Shelly) through Home
 Assistant. It runs the [bench checklist](../../docs/bench-testing.md), plus failure modes that are hard to test
-by hand, and asserts the outcome at every hop. Bench only; there are no unit tests.
+by hand, and asserts the outcome at every hop. Bench only; the suite's own checks (`gatelink/`) are
+unit-tested without the bench in `tests/tools/test_e2e_bench.py`.
 
 ## Prerequisites
 
@@ -52,7 +53,8 @@ UART still hears the board. The summary lists the consoles.
 gate with a random key. Keep the key itself somewhere safe (e.g. a password manager): boards can't read it back,
 and the web console's config export doesn't include it.
 
-Without the bench connected, every test is skipped. If `test_00_preflight` fails, the scenarios are skipped.
+Without the bench connected, every test is skipped. If `test_00_preflight` fails, the scenarios that use the `rig` fixture
+are skipped.
 
 ## Optional hardware
 
@@ -104,8 +106,9 @@ Without the bench connected, every test is skipped. If `test_00_preflight` fails
   `sync_window_ms`, `resync_ms`, `ctrl_settle_ms`, the input inverts, `power_sense`,
   `ctrl_sync`, `sensor_invert`, `linkloss_open`; see `PROFILE_*` in `gatelink/bench.py`). At the end it restores
   every param from `results/<run>/config_backup.json`. Saved config is never written, except by the opt-in
-  wrong-key test and `test_remote_set` (the gate saves a remote write): the latter saves the backup again
-  afterwards, and so does the end of the session.
+  wrong-key test and the tests that save on purpose (`test_remote.py`'s remote writes and console `config.save`,
+  `test_power.py`'s power cuts during a config save): each of those saves the backup again afterwards
+  (`Bench.resave`), and so does the end of the session.
 - **Simulated faults.** A radio outage is the gate moved to another `net_id`. Controller power is house
   `in2_invert` unless `GATELINK_HA_POWER_ENTITY` is set: with IN2 unwired it fakes power, with IN2's opto on the
   live 12 V (shared with the house board, so it can't be cut) it fakes a loss. The session finds which at the start
@@ -128,8 +131,8 @@ Without the bench connected, every test is skipped. If `test_00_preflight` fails
   `summary.json`: the same plus the start and end time, the command line and `-m`/`-k` selection (per marker group,
   how many tests were collected and selected; `--ignore`, `--lf`, `--sw` and collection errors, which leave whole
   files out), the git commit, local changes and `firmware/GateLink` tree, both
-  boards' firmware and USB serial numbers, the suite options (`--tx-power`, `--cycles`, `--soak-minutes`, whether
-  `GATELINK_KEY` was set, never the key) and each test's outcome, duration and skip or failure reason.
+  boards' firmware and USB serial numbers, the suite options (`--tx-power`, `--cycles`, `--soak-minutes`, `--rf-cycles`,
+  `--no-uart`, `GATELINK_HA_POWER_ENTITY`, whether `GATELINK_KEY` was set, never the key) and each test's outcome, duration and skip or failure reason.
   `tools/release_evidence.py` reads it to check a release against [docs/release-criteria.md](../../docs/release-criteria.md).
 
 ## Changing the suite

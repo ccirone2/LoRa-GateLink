@@ -203,7 +203,7 @@ once its fix is merged and record it in the pull request.
   on the bench with the current firmware and correct whichever is stale.
 - [ ] **`[outage]` tags four system tests but isn't an invariant** (doc audit 2026-12-15,
   `tests/native/test_system_link.cpp:84,385,407,554`). The `tests/native/README.md` tag table lists only CLAUDE.md
-  invariants: retag those tests (`freshness`, `sensor-closed-only-known`) or drop the tag. The same README's e2e
+  invariants: retag those tests (`freshness`, `sensor-closed-only-known`) or drop the tag. `tests/e2e/README.md`'s
   "What it covers" table misses a few tests (free RAM after the largest replies, reversal mid-pulse, house travel
   hold, writes during a pulse, `relay.test` out of range), and `tools/mutate.py`'s `--only`, `--verify`, `--shard`,
   `--timeout`, `--catalog` are undocumented.

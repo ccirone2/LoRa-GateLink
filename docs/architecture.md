@@ -188,8 +188,8 @@ closed meanwhile, so the 5 s costs only the diagnosis: a failed limit relay with
 off or a cut wire with it closed, a sensor stuck on as the gate leaves closed. The both-limits hold and `fromOpen` still
 take the closed limit alone: they are about the AUX relays (the boot settle goes by the combined reading). Not
 remote-writable: whether IN4 has a sensor is the install's wiring, and a remote write could otherwise drop the second
-check. Considered and not built: a sensor-only closed (the opener's own limit then counts for nothing), and a disagreement threshold as a
-setting (a constant until an install shows a sensor that can't be mounted close enough).
+check. Considered and not built: a sensor-only closed (the opener's own limit then counts for nothing), and a
+disagreement threshold as a setting (a constant until an install shows a sensor that can't be mounted close enough).
 
 **A closed limit with no travel before it** (0.17.2). No travel goes from one limit to the other without reading
 `between`, but the opener's controller can make it look so: restarting, it drops its AUX relays, so the open limit

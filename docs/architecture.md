@@ -43,13 +43,13 @@ HMAC-SHA256(key) of the header and the encrypted payload, truncated to 8 bytes. 
 `cfg.key_set == 0`.
 
 **Encryption** (frame format 2, 0.16.0). `cryptPayload` XORs the payload with AES-128-CTR (the Crypto library's
-`AES128`, its key the first 16 bytes of the link key's HMAC of `GateLink payload v1`): `buildFrame` encrypts before
-tagging, `handleFrame` checks the tag first and only then decrypts in place, and `reframePending` decrypts a queued
-frame under its old seq before renumbering it. The counter block is the header's bytes 3–12 (`src`, `dst`,
-`session`, `seq`), so a keystream repeats only if a session id does; the node ids in it keep the directions (and the
-gates of a house serving several, ROADMAP F8) apart. The cipher key is derived again whenever `cfg.key` differs from
-the copy it was derived from (`cipherKeyOf`), not only in `linkBegin`: a frame encrypted under an old key and tagged
-under a new one would pass the peer's MAC and be parsed as garbage. About 2 KB of flash and 100 B of RAM with the
+`AESTiny128`, without the expanded key schedule; its key the first 16 bytes of the link key's HMAC of `GateLink
+payload v1`): `buildFrame` encrypts before tagging, `handleFrame` checks the tag first and only then decrypts in
+place, and `reframePending` decrypts a queued frame under its old seq before renumbering it. The counter block is the
+header's bytes 3–12 (`src`, `dst`, `session`, `seq`), so a keystream repeats only if a session id does; the node ids
+in it keep the directions (and the gates of a house serving several, ROADMAP F8) apart. The cipher key is derived on
+first use and again whenever `cfg.key` differs from the copy it was derived from (`cipherKeyOf`, checked for every
+frame), not at a link restart: a frame encrypted under an old key and tagged under a new one would pass the peer's MAC and be parsed as garbage. About 2 KB of flash and 100 B of RAM with the
 challenge below. Type, length and timing stay visible: a listener can tell a command went and that the gate's state
 changed, not which (padding to one length wouldn't hide it, since STATUS goes on every change; not done).
 
@@ -185,10 +185,10 @@ disagreed for `CLOSED_DISAGREE_MS` (5 s, `disagreed`, set in `gateLoop` after th
 `fault` until they agree. A false closed then needs two failures, the limit relay and the sensor. Normal travel parts
 them only between their switching points (the sensor mounted to read in the last inches), and the gate reads not
 closed meanwhile, so the 5 s costs only the diagnosis: a failed limit relay with the gate part-open, a sensor knocked
-off or a cut wire with it closed, a sensor stuck on as the gate leaves closed. The both-limits hold, `fromOpen` and
-the boot settle still take the closed limit alone: they are about the AUX relays. Not remote-writable: whether IN4
-has a sensor is the install's wiring, and a remote write could otherwise drop the second check. Considered and not
-built: a sensor-only closed (the opener's own limit then counts for nothing), and a disagreement threshold as a
+off or a cut wire with it closed, a sensor stuck on as the gate leaves closed. The both-limits hold and `fromOpen` still
+take the closed limit alone: they are about the AUX relays (the boot settle goes by the combined reading). Not
+remote-writable: whether IN4 has a sensor is the install's wiring, and a remote write could otherwise drop the second
+check. Considered and not built: a sensor-only closed (the opener's own limit then counts for nothing), and a disagreement threshold as a
 setting (a constant until an install shows a sensor that can't be mounted close enough).
 
 **A closed limit with no travel before it** (0.17.2). No travel goes from one limit to the other without reading
@@ -268,7 +268,7 @@ after 70 ms. Status `usb_cut` counts lines lost on USB.
 
 A reply is built as one `JsonDocument` on the heap, whose high-water mark is what status `free_ram` reports. The
 largest is `config.get` (its setting names linked, not copied), except that `log.get`'s ring of 64 entries is streamed
-one entry's document at a time (`sendLogRing`, 0.19.1): built whole, a ring of entries from an earlier boot (each with
+one entry's document at a time (`sendLogRing`, 0.19.2): built whole, a ring of entries from an earlier boot (each with
 its `boot`) took another ~1 KB slot pool and left 1283 B. The suite's preflight builds each of these replies before
 reading `free_ram`.
 
@@ -339,7 +339,7 @@ whose `WDT_Handler` turns the watchdog off on an early warning. The 0.5 s double
 any of this, on every reset but power-on (TODO.md, the house's warm-reset blip).
 
 - `GateLink.ino` only reads the reset cause and chip serial, runs the watchdog and its early warning, places the kept
-  RAM and calls `appSetup`/`appLoop`.
+  RAM and calls `appRelaysBegin` (relays off before the watchdog starts), `appSetup` and `appLoop`.
 - `board.h` is what needs the chip: kick, reset, free RAM, the kept RAM (implemented in `GateLink.ino`, and by the host
   simulation in `tests/native`, which keeps the words across a reset and fills them with garbage at power-on, so
   everything from `app.cpp` down except the radio, flash, charger and console drivers builds on the PC).
@@ -365,7 +365,8 @@ any of this, on every reset but power-on (TODO.md, the house's warm-reset blip).
   of sectors written in turn, erasing a sector on entering it; the newest found at boot by `lseq`; torn records passed
   over ([protocol.md](protocol.md#spi-flash)).
 - `pins.h`: the pin map ([hardware.md](hardware.md) and the web console's `WIRING` table follow it). `crc32.h`: the
-  CRC-32 of the config record, the history log's records and the console's request check.
+  CRC-32 of the config record, both flash logs' records, the reset memo, the kept log ring and the console's
+  request check.
 
 ## Verification
 

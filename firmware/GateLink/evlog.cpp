@@ -66,7 +66,8 @@ uint8_t evLogGet(uint32_t before, LogEntry *out, uint32_t &seq) {
     uint16_t s = (lg.head + slots - j) % slots;
     if (!flogHead(lg, s, buf)) return 0;
     if (flogGet16(buf) != lg.magic) {
-      if (flogGet32(buf) == 0xFFFFFFFFu) return 0;  // erased
+      // Erased, if the whole slot is: a tear can leave its first bytes so (flogOpen passed over such a slot).
+      if (flogGet32(buf) == 0xFFFFFFFFu && flogRead(lg, s, buf) == FL_ERASED) return 0;
       continue;
     }
     uint32_t q = flogGet32(buf + 4);

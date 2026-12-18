@@ -119,6 +119,24 @@ TEST(ev_log_power_cut_mid_write_loses_that_record_only) {
   checkGet(6, 0);
 }
 
+// A page program sets its cells in no promised order, so a tear can leave the record's first bytes still erased while
+// later ones were written. That slot isn't erased (the boot writes after it), and reading back doesn't end there:
+// the records before the power cut are still read.
+TEST(ev_log_tear_that_left_the_head_erased_hides_no_older_record) {
+  flash.reset();
+  evLogBegin();
+  appendAll(0, 4);
+  flash.cutNextProgram = true;
+  CHECK(!append(5));
+  memset(flash.mem + BASE + 5 * ELOG_SLOT, 0xFF, 4);  // magic, fmt and kind not programmed yet
+  evLogBegin();
+  checkGet(1, 4);
+  CHECK(append(6));
+  checkGet(1, 6);
+  checkGet(2, 4);
+  checkGet(6, 0);
+}
+
 // An erase that fails writes nothing and doesn't move on: the next try erases that sector again.
 TEST(ev_log_failed_erase_writes_nothing) {
   flash.reset();

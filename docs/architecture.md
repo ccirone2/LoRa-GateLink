@@ -357,7 +357,8 @@ any of this, on every reset but power-on (TODO.md, the house's warm-reset blip).
   waiting or the oldest has waited 10 min, at most once a minute so a flood can't keep the radio off the air; repeats
   of the flood-prone events coalesce into an entry of theirs among the newest 4 unwritten (`rep`; an input's keeps its
   latest level), and `logSave` counts what its own radio restart logs while it writes. The journal is paged by a
-  cursor, a record's `lseq` (`log.get` `before`), reading only headers until the record it returns. Its two stamps are compared as unsigned
+  cursor, a record's `lseq` (`log.get` `before`), reading only headers until the record it returns (and the whole of a
+  slot whose header reads erased: only an erased slot ends it, and a tear can leave just the header so). Its two stamps are compared as unsigned
   ages (a quiet site may log nothing for weeks). The `LogCode` order in `log.h` and the names in `NAMES` are part of
   the console contract ([console.md](console.md), `web/js/logdecode.js`, the e2e suite). The kept ring isn't in
   arduino-cli's "Global variables" figure (nor `tools/fw_size.py`'s budget): ~1 KB more than it shows.

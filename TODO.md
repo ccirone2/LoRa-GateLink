@@ -164,12 +164,15 @@ once its fix is merged and record it in the pull request.
 - [ ] **Drop the `minimatch` override in `package.json`** (deps-check 2026-11-13) once ESLint depends on
   `minimatch` 11.0.1 or newer: it is there only for GHSA-g3hv-75wg-m249 (moderate, a glob DoS in a dev tool that lints
   our own files), and ESLint 10.14.0 still asks for `^10.2.6` ([docs/development.md](docs/development.md)).
-- [ ] **arduino-cli 1.5.1 → 1.6.0** (tagged 2026-11-10; deps-check 2026-11-11). It runs the build (library
-  discovery, prototypes, linking), so it changes the binary: bump it in a working session with the bench and a
-  release, once it is two weeks old (2026-11-24) and no 1.6.x patch follows. Changes since 1.5.1 that touch us:
-  library discovery (platform library dependencies exposed, library loading cached at init, the library index
-  scanned once, a symlinked library `utility` folder fixed), installed files synced to disk against power loss, and
-  faster xz extraction; nothing SAMD- or upload-specific beyond skipping port detection when no port is given.
+- [ ] **arduino-cli 1.5.1 → 1.6.1** (1.6.0 tagged 2026-11-10, 1.6.1 on 2026-12-17; deps-check 2026-11-11,
+  2026-12-18). It runs the build (library discovery, prototypes, linking), so it changes the binary: bump it in a
+  working session with the bench and a release, to 1.6.1 once it is two weeks old (2026-12-31). Changes since 1.5.1
+  that touch us: library discovery (platform library dependencies exposed, library loading cached at init, the
+  library index scanned once, a symlinked library `utility` folder fixed), installed files synced to disk against
+  power loss, faster xz extraction; in 1.6.1 the sketch prototypes are generated from the library detection's last
+  preprocessor run and the preprocessor runs drop `-CC` (both change how `GateLink.ino`'s prototypes are made), a
+  race collecting warnings from parallel compiler runs is fixed (our warning-free check reads them), and paths with
+  quote characters are refused. Nothing SAMD- or upload-specific beyond skipping port detection when no port is given.
   Check: the compile stays warning-free and the `.bin` matches 1.5.1's (or explain the diff); then the version in
   every `setup-arduino-cli` step, `tools/agent/cloud_setup.sh` (with its SHA-256) and `docs/development.md`.
 

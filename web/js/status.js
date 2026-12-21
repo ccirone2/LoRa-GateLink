@@ -121,14 +121,14 @@ export function renderStatus(s, pushed = false) {
   const l = s.link || {}; // absent from a malformed or foreign status: render what's there
   const heard = l.age_ms >= 0;
   $('lnkVerified').innerHTML = l.verified ? '<span class="good">yes</span>' : '<span class="bad">no</span>';
+  // Up as the health line judges it: `verified` alone stays set after the link is lost.
+  const linkUp = s.role === 'house' ? s.link_up === true : l.verified === true && !(s.health ?? []).includes('link');
   const pd = peerDiffs();
-  $('lnkPeer').innerHTML = peerHtml(l.verified, pd);
+  $('lnkPeer').innerHTML = peerHtml(linkUp, pd);
   askGateFw(s);
   margins.push(linkMargin(s, S.params.sf));
   if (margins.length > MARGIN_POLLS) margins.shift();
   if (!pushed || pollMisses < 2) showHealthLine(healthLine(s, { margin: median(margins), peer: pd }));
-  // Up as the health line judges it: `verified` alone stays set after the link is lost.
-  const linkUp = s.role === 'house' ? s.link_up === true : l.verified === true && !(s.health ?? []).includes('link');
   showSetup(setupSteps({ role: s.role, rebootPending: s.reboot_pending, keySet: s.key_set, peer: pd, linkUp,
     survey: surveyVerdict() }));
   $('lnkAge').textContent = heard ? `${fmtDur(l.age_ms)} ago` : 'never';

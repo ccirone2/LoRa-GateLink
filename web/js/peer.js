@@ -91,8 +91,9 @@ export function peerDiffs() {
   return { other, there, diffs, fwMinor };
 }
 
-// The Status card's line: what differs from the other board, and how old that view is.
-export function peerHtml(verified, pd = peerDiffs()) {
+// The Status card's line: what differs from the other board, and how old that view is. linkUp: as the health line
+// judges it (on the house `link_up`, as `verified` stays set after the link is lost).
+export function peerHtml(linkUp, pd = peerDiffs()) {
   const { other, there, diffs, fwMinor } = pd;
   if (!other || !ready) return '—';
   if (!there) return `${other} not seen yet: connect it once to compare`;
@@ -105,6 +106,6 @@ export function peerHtml(verified, pd = peerDiffs()) {
   if (fwMinor) parts.push(`firmware ${esc(S.boardInfo.fw)} here, ${esc(there.fw)} on the ${other}: update both`);
   const ago = there.at ? ` · ${other} seen ${fmtDur(Date.now() - there.at)} ago` : '';
   if (!parts.length) return `<span class="good">matches</span>${there.fw ? ` · ${other} fw ${esc(there.fw)}` : ''}${ago}`;
-  const lead = !verified && diffs.length ? 'the link can’t verify, these differ: ' : 'differs: ';
+  const lead = !linkUp && diffs.length ? 'the link can’t verify, these differ: ' : 'differs: ';
   return `<span class="bad">${lead}${parts.join('; ')}</span>${ago}`;
 }

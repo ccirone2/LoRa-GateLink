@@ -18,7 +18,7 @@ the SF's sensitivity; raise `sf` (and/or `tx_power`) on **both** boards if the l
 Frame: `ver | type | net_id | src | dst | session | seq | payload | tag`. The payload is encrypted with AES-128 in
 counter mode, then tag = HMAC-SHA256 (shared 128-bit key) of the header and the encrypted payload, truncated to 8
 bytes (encrypt-then-MAC). The cipher key is the first 16 bytes of HMAC-SHA256(key, `GateLink payload v1`), so it is
-apart from the MAC key; the counter block is the header's `src`, `dst`, `session` and `seq` (bytes 3–12), six zero
+apart from the MAC key; the counter block is the header's `src`, `dst`, `session` and `seq` (bytes 3–12), five zero
 bytes and the block number (one byte), distinct for every frame while session ids don't repeat, so no keystream is
 used twice. `ver` is 2 since 0.16.0 (1 before: payloads in the clear, 32-bit challenges); a board drops frames of
 another version, so both boards must run 0.16.0 or later to link. Node addresses are fixed by role (house = 1,

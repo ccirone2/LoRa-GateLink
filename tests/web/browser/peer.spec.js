@@ -43,6 +43,18 @@ test('a must-match setting and the key differ: the link can’t verify', async (
   await expect(line.locator('.bad')).toHaveCount(1);
 });
 
+// The house keeps link.verified set after its link is lost (status link_up says it's down), as the health line knows.
+test('the house with its link lost says the link can’t verify, though its verified flag stays set', async ({ page }) => {
+  await openConsole(page, [{ role: 'gate', params: { sf: 10 } }, { role: 'house', status: { link_up: false } }]);
+  await connect(page, 'gate');
+  await expect(page.locator('#lnkPeer')).not.toHaveText('—');
+  await page.locator('#btnDisconnect').click();
+  await expect(page.locator('#devline')).toHaveText('not connected');
+  await connect(page, 'house');
+  await expect(page.locator('#healthLine')).toContainText('The link can’t verify: sf differs from the gate');
+  await expect(page.locator('#lnkPeer')).toContainText('the link can’t verify, these differ: sf 9 here, 10 on the gate');
+});
+
 test('firmware a MINOR apart says to update both', async ({ page }) => {
   await houseThenGate(page, { fw: '0.14.0' }, { fw: '0.13.9' });
   await expect(page.locator('#lnkPeer')).toContainText('differs: firmware 0.13.9 here, 0.14.0 on the house: update both');

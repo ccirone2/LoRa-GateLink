@@ -523,6 +523,24 @@ def test_launcher_passes_stdin_and_exit_code(repo):
     assert p.returncode == 2 and "tools/gatelink.py:1" in p.stderr
 
 
+@pytest.mark.skipif(not shutil.which("sh") or os.name == "nt", reason="needs sh and executable stubs")
+def test_launcher_skips_a_python_older_than_the_tools_need(tmp_path):
+    # A python3 one minor older than pyproject's requires-python ran hooks.py, and check_contract.py and docgen.py
+    # (zip(strict=True)) then failed every docs and contract edit with a TypeError. The next Python on PATH runs.
+    want = re.search(r'requires-python\s*=\s*">=3\.(\d+)"', (ROOT / "pyproject.toml").read_text()).group(1)
+    old, ran = tmp_path / "python3", tmp_path / "old-python-ran"
+    old.write_text(f'#!/bin/sh\nif [ "$1" = -c ]; then exec "{sys.executable}" -c '
+                   f'"import sys; sys.version_info = (3, {int(want) - 1}, 0); $2"; fi\necho >"{ran}"\n')
+    new = tmp_path / "python"
+    new.write_text(f'#!/bin/sh\nexec "{sys.executable}" "$@"\n')
+    old.chmod(0o755)
+    new.chmod(0o755)
+    env = {**os.environ, "PATH": f"{tmp_path}{os.pathsep}{os.environ['PATH']}"}
+    p = subprocess.run(["sh", str(ROOT / "tools/agent/hook.sh"), "post-edit"], input="{}", capture_output=True,
+                       text=True, env=env)
+    assert p.returncode == 0 and not ran.exists()
+
+
 def test_cloud_setup_is_valid_bash():
     bash = shutil.which("bash")
     if not bash:

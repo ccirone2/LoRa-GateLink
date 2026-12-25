@@ -29,9 +29,9 @@ that, and that every repo path a skill names exists, so a renamed tool or doc fa
 
 ## Hooks
 
-`.claude/settings.json` runs `tools/agent/hooks.py` through `tools/agent/hook.sh` (which finds a Python 3: `python3`
-on Linux, `python` on Windows, where Claude Code runs hooks in Git Bash). A hook never breaks a session: an error
-of its own is reported and ignored, and without Python the checks are skipped.
+`.claude/settings.json` runs `tools/agent/hooks.py` through `tools/agent/hook.sh` (which finds a Python 3.10 or newer, as
+`pyproject.toml` asks: `python3` on Linux, `python` on Windows, where Claude Code runs hooks in Git Bash). A hook never breaks a session: an error
+of its own is reported and ignored, and without such a Python the checks are skipped.
 
 | Event | Does |
 |---|---|

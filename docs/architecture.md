@@ -562,11 +562,12 @@ Notable pieces:
   together); a PATCH apart matches. Storage failing (a private window) only means nothing to compare.
 - The health line above every tab while a board answers (`healthLine` in `healthline.js`, ROADMAP C1): the most important
   thing wrong as the connected board sees it, with what to do next, from the status reply, the running `sf` and
-  `peerDiffs()`. Order follows the project's goals: setup (role, key, radio), a reboot loop, the link (naming what
-  differs from the other board when it can't verify), the gate's power and limits, AC, the controller's power,
-  start-up (first half minute only, so a link that never comes is called that), then firmware or settings last seen
-  differing, a weak margin (the median of the last ten polls' latest frames below the survey's fair line: a hint
-  to run the survey), the board's own
-  supply, a past watchdog hang. Pure, unit-tested; the raw link and board counters sit under *Details*.
+  `peerDiffs()`. Order follows the project's goals: setup (role, key, radio), a reboot loop, start-up while the
+  board is under half a minute old (later, a link that never came is called that), the link (naming what differs
+  from the other board when it can't verify), the gate's power, limits and travel (`no_power`, `fault`, `stuck`),
+  the controller's power input reading off with its supply good (`ctrl_sense`), AC, the controller's power,
+  start-up still unfinished, then firmware or settings last seen differing, a weak margin (the median of the last
+  ten polls' latest frames below the survey's fair line: a hint to run the survey), the board's own supply, a past
+  watchdog hang. Pure, unit-tested; the raw link and board counters sit under *Details*.
 
 The naming rule (no install hardware brand names under `web/`) is in CLAUDE.md.

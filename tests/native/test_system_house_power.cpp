@@ -774,6 +774,38 @@ TEST(house_power_close_sent_when_power_lost_after_confirm) {
   CHECK(!w.house.coil(1));
 }
 
+// [ctrl-power] [freshness] The gate reboots and the user opens before its first STATUS: the OPEN waits for the gate's
+// clock (cmd_hold 3). A 300 ms dip of the controller's 12 V meanwhile (the board's power good drops, the Shelly's relay
+// rides through) is no reason to drop it: it's the user's (no power loss can make an ON edge), and the power loss
+// discards only a CLOSE still inside ctrl_confirm_ms. It goes once the gate reports, within cmd_ttl_s of the switch.
+// Before 0.20.17 the power loss dropped any pending command: the gate stayed closed and the controller was put back.
+TEST(house_power_dip_keeps_an_open_held_for_the_gates_clock) {
+  World w;
+  w.commission();
+  w.house.lipo = true;
+  int sessions = w.house.count("session");
+  w.gate.reset(PM_RCAUSE_SYST);
+  CHECK(w.runUntil([&] { return w.house.count("session") > sessions; }, 5000));
+  CHECK(w.gate.status()["settling"] == true);
+  size_t h0 = w.house.logs.size(), g0 = w.gate.logs.size();
+  uint32_t asked = w.now;
+  w.user(true);
+  CHECK(waitFor(w, w.house, "cmd_hold", h0, 200, 3).ok);
+  w.setRail12(false);
+  w.run(300);
+  w.setRail12(true);
+  Found dn = find(w.house, "ctrl_power", h0, 0);
+  CHECK(dn.ok);
+  Found s = waitFor(w, w.house, "cmd_sent", h0, 10000);
+  CHECK(s.ok);
+  CHECK_EQ(s.e.a, ACT_OPEN_);
+  CHECK(since(s.e.at, asked) < 10000);
+  CHECK(w.runUntil([&] { return w.opener.atOpen(); }, 20000));
+  CHECK_EQ(pulses(w, g0), 1);
+  CHECK_EQ(w.house.count("cmd_dropped"), 0);
+  CHECK(w.runUntil([&] { return w.house.coil(1) && w.alarmSwitch(); }, 5000));
+}
+
 // [ctrl-power] [settle-window]
 TEST(house_power_in2_off_alone_blocks_commands_and_resync) {
   // The board's supply is fine but IN2 reads the controller unpowered (the opto failed dark after a cut): the user's

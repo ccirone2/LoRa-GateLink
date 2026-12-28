@@ -295,9 +295,12 @@ static void updateCtrlPower(uint32_t now) {
   bool p = ctrlPowered();
   if (p == ctrlPower) return;
   ctrlPower = p;
-  logEvent(EV_CTRL_POWER, p, p ? 0 : pendingAction);
-  if (!p) pendingAction = 0;  // the edge was the relay dropping with the supply
-  else {
+  // A CLOSE still inside ctrl_confirm_ms may be the relay dropping with the supply: discarded. One waiting for the gate's
+  // clock (clockWait) is the user's: an OPEN, or a CLOSE that power held through ctrl_confirm_ms.
+  uint8_t dropped = p || clockWait ? 0 : pendingAction;
+  logEvent(EV_CTRL_POWER, p, dropped);
+  if (dropped) pendingAction = 0;
+  else if (p) {
     openSettleWindow(now);
     checkSoon = true;
   }

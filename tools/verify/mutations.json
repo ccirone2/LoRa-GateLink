@@ -382,7 +382,7 @@
   "edits": [
    {
     "file": "role_house.cpp",
-    "find": "if (!p) pendingAction = 0;",
+    "find": "if (dropped) pendingAction = 0;",
     "replace": "if (false) pendingAction = 0;"
    }
   ]

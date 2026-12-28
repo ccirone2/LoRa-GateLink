@@ -998,8 +998,23 @@
   "edits": [
    {
     "file": "role_house.cpp",
-    "find": "  if (!p) pendingAction = 0;  // the edge was the relay dropping with the supply",
-    "replace": "  if (!p) {}  // the edge was the relay dropping with the supply"
+    "find": "  if (dropped) pendingAction = 0;",
+    "replace": "  if (dropped) {}"
+   }
+  ]
+ },
+ {
+  "name": "house_power_c2b_power_loss_drops_a_command_held_for_the_clock",
+  "invariant": "ctrl-power",
+  "why": "C2b: updateCtrlPower discards any pending command at a controller power loss, also one waiting for the gate's clock (clockWait): the user's OPEN, held after a gate reboot, is lost to a short dip.",
+  "killed_by": [
+   "house_power_dip_keeps_an_open_held_for_the_gates_clock"
+  ],
+  "edits": [
+   {
+    "file": "role_house.cpp",
+    "find": "  uint8_t dropped = p || clockWait ? 0 : pendingAction;",
+    "replace": "  uint8_t dropped = p ? 0 : pendingAction;"
    }
   ]
  },

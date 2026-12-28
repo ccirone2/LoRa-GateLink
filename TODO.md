@@ -37,6 +37,14 @@ once its fix is merged and record it in the pull request.
   reboot) only for a site where that order could fail: another Shelly, or a supply that holds the board up longer.
   ROADMAP F16 (a Shelly reboot with power present) is the same gap without the dip.
 
+- [ ] **A resync can run while a command waits for the gate's clock (non-default config).** In `houseLoop` the
+  mismatch timer (`mismatchSince`) keeps running while a command sits in `pendingAction` for the gate's clock
+  (`clockWait`, up to `cmd_ttl_s` from the switch): only the `checkSoon` path checks `!pendingAction`. With the defaults
+  (`cmd_ttl_s` 10, `mismatch_timeout_s` 75) it can't happen, but the ranges allow `cmd_ttl_s` 120 with
+  `mismatch_timeout_s` 10. Then the controller is put back to the gate's state, and the held command still goes later
+  and moves the gate. Fix it (skip the mismatch while `pendingAction` is set) or tie the two ranges together. A host
+  test needs that config, a gate reboot and its STATUS held back. Found by the 2026-12-28 bug sweep, not proven.
+
 ## Bench and field tests
 
 - [ ] **A rebooted gate's session is verified slowly at 17 dBm on the bench.** After a gate reboot the house accepted

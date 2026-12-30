@@ -306,6 +306,13 @@ static bool store(Config &c) {
 
 bool configSave() {
   FlashAccess fa;
+  // Knowing of no record (the boot read was garbled, or a config.reset's erase failed) isn't knowing the chip holds
+  // none: one there would outrank a save written as seq 1 at the next boot. Look again, and write after it.
+  if (extFlashPresent() && spiSector < 0) {
+    Config t;
+    SpiRecord r;
+    if (spiRead(t, r)) adopt(r);
+  }
   return store(cfg);
 }
 

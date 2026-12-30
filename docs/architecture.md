@@ -297,7 +297,9 @@ The `PARAMS[]` table drives console get/set, the web form (via `meta`), and remo
 flag; radio params and `inN_invert` are never remote-writable). A remote write saves only that param on top of
 what's in flash (`configSaveParam`; `key.set` uses `configSaveKey`), so unsaved console edits stay unsaved; these
 re-read the record first (`persisted`) and refuse if it reads garbled twice or older than the cached `spiSeq`, since
-a save on top of the wrong base would drop settings or lose to the newer record at the next boot.
+a save on top of the wrong base would drop settings or lose to the newer record at the next boot. A full save
+(`configSave`) knowing of no record (the boot read was garbled, or a `config.reset` erase failed) reads the chip
+again first, so it's written after any record still there rather than as seq 1, which that record would outrank.
 
 Adding a setting = field in `Config` + default + `PARAMS` row with a new id (+ group/help text in
 `web/js/settings.js`); the record must fit one 256-byte page (static_assert, 45 params). Bump `CFG_VERSION` when the

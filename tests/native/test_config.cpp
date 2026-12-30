@@ -623,3 +623,38 @@ TEST(config_unknown_settings_fill_at_most_the_page) {
   configDefaults(cfg);
   CHECK(configLoad());
 }
+
+// The boot read was garbled, so the board runs on defaults and knows of no record. A full save (config.save) of the
+// running config must still win at the next boot: written as seq 1 into sector 0, it lost to the record in sector 1
+// (seq 2), which loaded instead, although the save was reported done.
+TEST(config_full_save_after_a_garbled_boot_read_wins) {
+  fresh();
+  saveWith(600);
+  saveWith(700);  // seq 2, in sector 1
+  flash.garbleReads = 2;
+  CHECK(!configLoad());
+  cfg.pulse_ms = 900;
+  CHECK(configSave());
+  configDefaults(cfg);
+  CHECK(configLoad());
+  CHECK_EQ(cfg.pulse_ms, 900);
+}
+
+// config.reset whose second erase failed (reported): the older sector still holds the record from before. A
+// config.save after it must win at the next boot; written as seq 1, it lost to that record. (With a key in the old
+// record, scrubOldKey happened to void it.)
+TEST(config_full_save_after_a_failed_factory_reset_wins) {
+  fresh();
+  saveWith(600);
+  saveWith(700);  // seq 2, in sector 1
+  // Sector 0's erase goes through (done here: the fake fails the next N erases), sector 1's times out.
+  memset(flash.mem, 0xFF, EXTFLASH_SECTOR);
+  flash.failErases = 2;
+  CHECK(!configFactoryReset());
+  flash.failErases = 0;
+  cfg.pulse_ms = 900;
+  CHECK(configSave());
+  configDefaults(cfg);
+  CHECK(configLoad());
+  CHECK_EQ(cfg.pulse_ms, 900);
+}

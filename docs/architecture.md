@@ -355,8 +355,8 @@ any of this, on every reset but power-on (TODO.md, the house's warm-reset blip).
   CRC), so a crash or a reboot loses none; written to the flash journal (`evlog.cpp`, sectors 20–35) in records of
   14 from `appLoop`, never during a relay pulse (`logSave`, after `histSave`: one flash access a pass), once 14 are
   waiting or the oldest has waited 10 min, at most once a minute so a flood can't keep the radio off the air; repeats
-  of the flood-prone events coalesce into an entry of theirs among the newest 4 unwritten (`rep`; an input's keeps its
-  latest level), and `logSave` counts what its own radio restart logs while it writes. The journal is paged by a
+  of the flood-prone events coalesce into an entry of theirs among the newest 4 unwritten of this boot (`rep`; an
+  input's keeps its latest level; 0.20.19: before, one the boot before left took this boot's repeat as its own), and `logSave` counts what its own radio restart logs while it writes. The journal is paged by a
   cursor, a record's `lseq` (`log.get` `before`), reading only headers until the record it returns. Its two stamps are compared as unsigned
   ages (a quiet site may log nothing for weeks). The `LogCode` order in `log.h` and the names in `NAMES` are part of
   the console contract ([console.md](console.md), `web/js/logdecode.js`, the e2e suite). The kept ring isn't in

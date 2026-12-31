@@ -59,12 +59,14 @@ void logBegin(uint32_t bootCount) {
 
 // Repeats that can come in floods (forged or replayed frames, a busy channel, a chattering input) go into an entry of
 // theirs among the newest COALESCE_BACK not in the journal yet, counted in rep, so a flood (even of two kinds in turn)
-// can't push everything else out of the ring. An input's entry keeps its first time and its latest level.
+// can't push everything else out of the ring. An input's entry keeps its first time and its latest level. Only this
+// boot's entries: one the boot before left unsaved would take this boot's repeat as its own (AC back before the reset).
 #define COALESCE_BACK 4
 static LogEntry *coalesceInto(LogCode code, int32_t a) {
   if (code != EV_MAC_FAIL && code != EV_REPLAY && code != EV_LBT_FORCED && code != EV_INPUT) return nullptr;
-  uint16_t back = k->unsaved < COALESCE_BACK ? k->unsaved : COALESCE_BACK;
-  for (uint16_t i = 1; i <= back; i++) {
+  uint32_t back = k->unsaved < COALESCE_BACK ? k->unsaved : COALESCE_BACK;
+  if (appended < back) back = appended;
+  for (uint32_t i = 1; i <= back; i++) {
     LogEntry &e = k->ring[(k->head + LOG_SIZE - i) % LOG_SIZE];
     if (e.code == code && e.rep < 255 && (code != EV_INPUT || e.a == a)) return &e;
   }

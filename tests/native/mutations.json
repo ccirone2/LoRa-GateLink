@@ -3151,6 +3151,21 @@
   ]
  },
  {
+  "name": "event_log_e3_coalesced_into_the_boot_before",
+  "invariant": "event-log",
+  "why": "E3: a repeat coalesces into an unsaved entry the boot before left, so this boot's event reads as that boot's",
+  "killed_by": [
+   "event_log_never_coalesces_into_the_boot_befores_entry"
+  ],
+  "edits": [
+   {
+    "file": "log.cpp",
+    "find": "  if (appended < back) back = appended;\n",
+    "replace": ""
+   }
+  ]
+ },
+ {
   "name": "event_log_e4_no_gap_between_writes",
   "invariant": "event-log",
   "why": "E4: the journal is written as often as batches fill, so a flood of varied events keeps the radio off the air",

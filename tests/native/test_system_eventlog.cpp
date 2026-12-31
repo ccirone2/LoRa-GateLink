@@ -344,3 +344,40 @@ TEST(event_log_coalesced_input_keeps_its_latest_level) {
   CHECK(in[0].n >= 6);
   CHECK_EQ(in[0].b, 1);  // its latest level: AC back
 }
+
+// [event-log] A repeat coalesces only into an entry of this boot: the ring the boot before left (kept by a reset, its
+// newest entries not in the journal yet) holds the gate's AC sense going off, and AC coming back after the reset is an
+// entry of the new boot, not a level and a count changed on the old one (which would read as AC back before the reset).
+TEST(event_log_never_coalesces_into_the_boot_befores_entry) {
+  {
+    Site w;
+    w.commission();
+    w.run(WAIT_MS + 4 * GAP_MS);  // nothing waiting
+    // Moves until more is waiting than the boot's first write takes (one record: 14 entries), so the newest of the
+    // boot before's entries are still unsaved when AC comes back. The gate ends closed.
+    for (int i = 0; i < 12 && w.gate.request("log.get")["unsaved"].as<int>() < 15; i++) {
+      w.user(i % 2 == 0);
+      CHECK(w.runUntil([&] { return w.houseSees() == (i % 2 == 0 ? GS_OPEN_ : GS_CLOSED_); }, 20000));
+      w.run(4000);  // past the sync window the move opened, before a minute has passed since the last write
+    }
+    CHECK(w.gate.request("log.get")["unsaved"].as<int>() >= 15);
+    w.opener.force[2] = 0;  // AC off
+    w.run(600);
+    uint32_t boot0 = bootCount(w.gate);
+    std::vector<Ev> before = ring(w.gate);
+    CHECK(!before.empty() && before.back().ev == "input" && before.back().a == 3 && before.back().b == 0);
+    w.gate.reset(PM_RCAUSE_SYST);
+    CHECK(w.runUntil([&] { return w.gate.running(); }, 2000));
+    w.run(100);
+    w.opener.force[2] = -1;  // AC back
+    w.run(3000);
+    std::vector<Ev> in;
+    for (const Ev &e : ring(w.gate))
+      if (e.ev == "input" && e.a == 3) in.push_back(e);
+    CHECK(!in.empty());
+    if (in.empty()) return;
+    const Ev &old = in.front();
+    CHECK(old.boot == (int)boot0 && old.b == 0 && old.n == 1);  // the boot before's, as it was
+    CHECK(in.back().boot == -1 && in.back().b == 1);          // AC back: this boot's
+  }
+}

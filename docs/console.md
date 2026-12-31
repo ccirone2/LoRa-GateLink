@@ -230,7 +230,7 @@ pages back through the journal, a record at a time, by a cursor (each record's s
 meanwhile don't shift the pages (each read ~0.5 s off the air too). Entries from an earlier boot
 carry its number (`boot`, as `info.boot_count`), and `t` is that boot's uptime. Floods (`mac_fail`, `replay`,
 `lbt_forced`, and an `input` chattering) are coalesced: the same event counts into an entry of its own among the
-newest 4 not written yet (`n`, up to 256; an input's keeps its first time and its latest level) instead of taking a new
+newest 4 of this boot not written yet (`n`, up to 256; an input's keeps its first time and its latest level) instead of taking a new
 one, so even two kinds in turn take an entry each, so a flood can't push everything else out of the ring
 or keep the radio busy writing. Every event still goes out on the console as it happens. From 0.19.0.
 

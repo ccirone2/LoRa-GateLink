@@ -161,9 +161,12 @@ once its fix is merged and record it in the pull request.
   rulesets on `main` and `v*` tags and immutable releases are on (2026-10-14). Pages checks the `.bin` it bundles against
   GitHub's release attestation (`gh release verify-asset`, 2026-10-24). Left: build provenance attestations for the
   binary (`actions/attest-build-provenance`), if worth a third-party-free path to them.
-- [ ] **Drop the `minimatch` override in `package.json`** (deps-check 2026-11-13) once ESLint depends on
-  `minimatch` 11.0.1 or newer: it is there only for GHSA-g3hv-75wg-m249 (moderate, a glob DoS in a dev tool that lints
-  our own files), and ESLint 10.14.0 still asks for `^10.2.6` ([docs/development.md](docs/development.md)).
+- [ ] **Drop the `minimatch` override in `package.json`** (deps-check 2026-11-13, 2026-12-31) once ESLint's range
+  takes 11.0.25 or newer only: the override (now 11.0.25) is there for GHSA-g3hv-75wg-m249, GHSA-cf2h-pxjq-68xw (glob
+  DoS, high), GHSA-c859-jr93-m5j4 (`escape()`; ESLint doesn't call it), GHSA-p9q2-3w37-w9wr (compile-time CPU DoS) and
+  GHSA-69rp-mmxg-f33g (DFA cache memory retention, also in `@isaacs/nonrecursive-glob-match` before 1.1.11), in a dev
+  tool that lints our own files. ESLint 10.14.0 asks for `^10.2.6`, 10.17.0 for `^11.0.5`, which still admits
+  affected releases ([docs/development.md](docs/development.md)).
 - [ ] **arduino-cli 1.5.1 → 1.6.0** (tagged 2026-11-10; deps-check 2026-11-11). It runs the build (library
   discovery, prototypes, linking), so it changes the binary: bump it in a working session with the bench and a
   release, once it is two weeks old (2026-11-24) and no 1.6.x patch follows. Changes since 1.5.1 that touch us:

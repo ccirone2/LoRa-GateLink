@@ -37,8 +37,12 @@ checks):
 
 The web console is plain JS (ES modules) with no build step; its lint and tests need Node.js 22 and `npm ci`
 (`package.json`).
-`package.json`'s `overrides` pins `minimatch` (ESLint's glob matcher) to 11.0.1, the first release fixed for
-[GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249); ESLint 10.14.0 still asks for `^10.2.6`. Drop
+`package.json`'s `overrides` pins `minimatch` (ESLint's glob matcher) to 11.0.25, the first release fixed for
+[GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249),
+[GHSA-cf2h-pxjq-68xw](https://github.com/advisories/GHSA-cf2h-pxjq-68xw),
+[GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4),
+[GHSA-p9q2-3w37-w9wr](https://github.com/advisories/GHSA-p9q2-3w37-w9wr) and
+[GHSA-69rp-mmxg-f33g](https://github.com/advisories/GHSA-69rp-mmxg-f33g); ESLint 10.14.0 still asks for `^10.2.6`. Drop
 the override once ESLint's own range takes a fixed release (`npm audit` clean without it).
 
 The Python tools, their tests and the bench suite share one environment, locked with hashes so every machine and CI

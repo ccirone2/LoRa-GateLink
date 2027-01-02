@@ -1022,7 +1022,7 @@
  {
   "name": "house_power_c4_resync_longer_pauses_while",
   "invariant": "ctrl-power",
-  "why": "C4: resync no longer pauses while the controller is unpowered (the !ctrlPower branch of the resync chain is dropped), so K1 is cycled after mismatch_timeout_s even though the controller can't follow.",
+  "why": "C4: resync no longer pauses while the controller is unpowered (!ctrlPower is dropped from the resync chain's pause), so K1 is cycled after mismatch_timeout_s even though the controller can't follow.",
   "killed_by": [
    "house_power_in2_off_alone_blocks_commands_and_resync",
    "house_power_vin_off_alone_blocks_commands_and_resync"
@@ -1030,7 +1030,7 @@
   "edits": [
    {
     "file": "role_house.cpp",
-    "find": "  } else if (!ctrlPower) {\n    mismatchSince = 0;  // an unpowered Shelly can't follow K1; start over once it's back\n  } else if (pendingAction) {",
+    "find": "  } else if (!ctrlPower || pendingAction) {",
     "replace": "  } else if (pendingAction) {"
    }
   ]
@@ -1708,8 +1708,8 @@
   "edits": [
    {
     "file": "role_house.cpp",
-    "find": "  } else if (pendingAction) {\n",
-    "replace": "  } else if (false) {\n"
+    "find": "  } else if (!ctrlPower || pendingAction) {",
+    "replace": "  } else if (!ctrlPower) {"
    }
   ]
  },

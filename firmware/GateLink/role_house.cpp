@@ -382,11 +382,10 @@ void houseLoop(uint32_t now) {
       resyncing = false;
       driveK1(now, k1Target(now));
     }
-  } else if (!ctrlPower) {
-    mismatchSince = 0;  // an unpowered Shelly can't follow K1; start over once it's back
-  } else if (pendingAction) {
-    // The user's press, still to be sent (ctrl_confirm_ms, or waiting for the gate's clock up to cmd_ttl_s): the
-    // Shelly rightly shows it. Putting it back would show the owner a refusal and the gate would move anyway after.
+  } else if (!ctrlPower || pendingAction) {
+    // An unpowered Shelly can't follow K1; start over once it's back. A user's press still to be sent
+    // (ctrl_confirm_ms, or waiting for the gate's clock up to cmd_ttl_s): the Shelly rightly shows it, and putting it
+    // back would show the owner a refusal while the gate moves anyway after.
     mismatchSince = 0;
   } else if (cfg.ctrl_sync && armed && linkUp && haveStatus && !linkPending(SLOT_CMD)) {
     bool t = k1Target(now);

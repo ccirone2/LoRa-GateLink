@@ -1107,6 +1107,45 @@ TEST(house_sync_lost_command_resynced_after_mismatch_timeout) {
   CHECK(!w.alarmSwitch());
 }
 
+// [resync] [freshness] The gate reboots and the user opens before its first STATUS gets through (its STATUS frames
+// lost): the OPEN waits for the gate's clock (cmd_hold 3), with cmd_ttl_s (60) longer than mismatch_timeout_s (10).
+// No resync meanwhile: the press is still the user's and still to be sent, and a resync would put the controller back
+// to closed (the owner sees the switch refuse) and the gate would then open anyway once it reported. The command goes
+// when the gate's STATUS comes, the gate opens and the controller stays on throughout.
+// Before 0.20.20 the mismatch timer ran while the press waited, and resynced the controller 10 s after the switch.
+TEST(house_sync_no_resync_while_a_press_waits_for_the_gates_clock) {
+  Site w;
+  w.commission([](Board &b) {
+    configureHouse(b, "mismatch_timeout_s", 10);
+    configureHouse(b, "cmd_ttl_s", 60);
+  });
+  int sessions = w.house.count("session");
+  w.gate.reset(PM_RCAUSE_SYST);
+  CHECK(w.runUntil([&] { return w.house.count("session") > sessions; }, 5000));
+  bool block = true;
+  w.drop = [&](const AirFrame &f) { return block && f.from == 1 && f.type() == MSG_STATUS_; };
+  size_t h0 = w.house.logs.size(), g0 = w.gate.logs.size();
+  uint32_t asked = w.now;
+  w.user(true);
+  CHECK(waitFor(w, w.house, "cmd_hold", h0, 200, 3).ok);
+  w.run(20000);  // twice mismatch_timeout_s
+  CHECK_EQ(countSince(w.house, "cmd_sent", h0), 0);
+  CHECK(w.house.status()["link_up"] == true);
+  block = false;
+  Found s = waitFor(w, w.house, "cmd_sent", h0, 40000);
+  w.drop = nullptr;
+  CHECK(s.ok);
+  CHECK_EQ(s.e.a, ACT_OPEN_);
+  CHECK((int32_t)(s.e.at - asked) < 60000);
+  CHECK_EQ(countSince(w.house, "resync", h0), 0);
+  CHECK(w.runUntil([&] { return w.opener.atOpen(); }, 20000));
+  CHECK_EQ(countSince(w.gate, "pulse", g0), 1);
+  CHECK(w.runUntil([&] { return w.house.coil(1); }, 5000));  // the house hears the gate reached open
+  w.run(3000);
+  CHECK_EQ(countSince(w.house, "resync", h0), 0);
+  CHECK(w.alarmSwitch());
+}
+
 // [resync] [sync-window]
 TEST(house_sync_k1_relay_test_during_a_resync_runs_its_full_length) {
   // A console test pulse of K1 asked for while a resync holds K1 at the Shelly's level: the resync's end waits for the

@@ -382,15 +382,18 @@ void houseLoop(uint32_t now) {
       resyncing = false;
       driveK1(now, k1Target(now));
     }
-  } else if (!ctrlPower) {
-    mismatchSince = 0;  // an unpowered Shelly can't follow K1; start over once it's back
+  } else if (!ctrlPower || pendingAction) {
+    // An unpowered Shelly can't follow K1; start over once it's back. A user's press still to be sent
+    // (ctrl_confirm_ms, or waiting for the gate's clock up to cmd_ttl_s): the Shelly rightly shows it, and putting it
+    // back would show the owner a refusal while the gate moves anyway after.
+    mismatchSince = 0;
   } else if (cfg.ctrl_sync && armed && linkUp && haveStatus && !linkPending(SLOT_CMD)) {
     bool t = k1Target(now);
     // Mid-travel the Shelly may already show a user's new command while K1 holds the old limit.
     if (shellyLevel == t || holdingTravel(now)) {
       mismatchSince = 0;
       if (!syncActive) checkSoon = false;
-    } else if (checkSoon && !syncActive && !pendingAction) {
+    } else if (checkSoon && !syncActive) {
       // Settled after a boot or power return and still wrong: K1 alone won't move it (the Shelly only
       // follows SW edges), so resync now instead of waiting out mismatch_timeout_s.
       mismatchSince = (now - (uint32_t)cfg.mismatch_timeout_s * 1000) | 1;  // 0 means "not started"

@@ -1030,8 +1030,8 @@
   "edits": [
    {
     "file": "role_house.cpp",
-    "find": "  } else if (!ctrlPower) {\n    mismatchSince = 0;  // an unpowered Shelly can't follow K1; start over once it's back\n  } else if (cfg.ctrl_sync && armed",
-    "replace": "  } else if (cfg.ctrl_sync && armed"
+    "find": "  } else if (!ctrlPower) {\n    mismatchSince = 0;  // an unpowered Shelly can't follow K1; start over once it's back\n  } else if (pendingAction) {",
+    "replace": "  } else if (pendingAction) {"
    }
   ]
  },
@@ -1647,8 +1647,8 @@
   "edits": [
    {
     "file": "role_house.cpp",
-    "find": "    } else if (checkSoon && !syncActive && !pendingAction) {",
-    "replace": "    } else if (checkSoon && !pendingAction) {"
+    "find": "    } else if (checkSoon && !syncActive) {",
+    "replace": "    } else if (checkSoon) {"
    }
   ]
  },
@@ -1695,6 +1695,21 @@
     "file": "role_house.cpp",
     "find": "((linkPending(SLOT_CMD) || cmdUnreported) && cmdAction != action)",
     "replace": "(linkPending(SLOT_CMD) && cmdAction != action)"
+   }
+  ]
+ },
+ {
+  "name": "house_sync_m28_resync_while_press_waits",
+  "invariant": "resync",
+  "why": "The mismatch timer runs while the user's press waits to be sent (for the gate's clock): the controller is resynced back, then the command goes and the gate moves anyway.",
+  "killed_by": [
+   "house_sync_no_resync_while_a_press_waits_for_the_gates_clock"
+  ],
+  "edits": [
+   {
+    "file": "role_house.cpp",
+    "find": "  } else if (pendingAction) {\n",
+    "replace": "  } else if (false) {\n"
    }
   ]
  },

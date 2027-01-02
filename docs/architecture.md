@@ -139,7 +139,8 @@ age is signed): a reading replaces it unless it's behind by more than `CLOCK_DRI
 and `capStamps` forgets it at `STAMP_CAP_MS` (it still dates STATUS). `sendCommand` stamps `CMD_DEADLINE` = the gate's clock now +
 the slot's TTL; with no reading for the verified gate session (`linkPeerSession`, 0 during our own link restart too) it
 returns false and the press stays in `pendingAction` (`clockWait`, log `cmd_hold` a=3) until there is one, its TTL
-shortened by the wait, or `cmd_ttl_s` from the switch has passed (`cmd_dropped`). The gate sends STATUS as soon as its
+shortened by the wait, or `cmd_ttl_s` from the switch has passed (`cmd_dropped`); no resync runs while a press waits in
+`pendingAction` (0.20.20: the controller showed the owner a refusal and the gate moved after). The gate sends STATUS as soon as its
 link verifies the house, a new session or after its own restart (`houseSession`, `houseVerified`), so that wait is a
 second or two. `handleCmd` checks the order, then the deadline after the duplicate check (a resend of a command already
 run gets its result): a command framed before the last one taken this house session (`m.seq < lastCmdSeq`, the
